@@ -1,6 +1,18 @@
 // Small API client for the BFOUNDATION.RW backend.
-// Base URL comes from VITE_API_URL (set at build time), e.g. https://api.bfoundation.rw/api/v1
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
+// Where the backend API is:
+//   1. VITE_API_URL, if it was set when the site was built (e.g. https://api.bfoundation.rw/api/v1);
+//   2. on your computer (npm run dev, or a build opened on localhost): http://localhost:5000/api/v1;
+//   3. on a deployed site without VITE_API_URL: the "api." subdomain of the site itself,
+//      e.g. https://bfoundation.rw or https://www.bfoundation.rw → https://api.bfoundation.rw/api/v1.
+function resolveApiUrl() {
+  const fromEnv = import.meta.env.VITE_API_URL;
+  if (fromEnv) return fromEnv;
+  const { protocol, hostname } = window.location;
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(hostname);
+  if (import.meta.env.DEV || isLocal) return `${protocol}//${hostname}:5000/api/v1`;
+  return `${protocol}//api.${hostname.replace(/^www\./, '')}/api/v1`;
+}
+export const API_URL = resolveApiUrl().replace(/\/$/, '');
 
 const SESSION_KEY = 'bf_session';
 
