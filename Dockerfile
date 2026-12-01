@@ -8,11 +8,12 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-# Backend API address, baked into the build (set it as a build argument in Dokploy),
-# e.g. https://api.bfoundation.rw/api/v1
-ARG VITE_API_URL=http://localhost:5000/api/v1
-ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build
+# Backend API address, baked into the build. Optional:
+#  - Dokploy "Build-time Arguments" or "Environment": VITE_API_URL=https://api.bfoundation.rw/api/v1
+#  - not set: the site calls the "api." subdomain of its own domain (see src/api/client.js).
+# An empty build argument is removed so it can't hide a value from the .env file.
+ARG VITE_API_URL=
+RUN if [ -z "$VITE_API_URL" ]; then unset VITE_API_URL; fi; npm run build
 
 FROM nginx:alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
