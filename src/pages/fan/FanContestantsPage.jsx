@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Vote, ChevronDown, Instagram, Link2, BadgeCheck, Check, Heart, MessageCircle, Send } from 'lucide-react';
+import { Search, Vote, ChevronDown, BadgeCheck, Check, Heart, MessageCircle, Send } from 'lucide-react';
 import Notice from '../../components/ui/Notice';
+import SocialLinks from '../../components/contestants/SocialLinks';
 import useApi from '../../hooks/useApi';
 import { api, timeAgo } from '../../api/client';
 import { usePaymentConfig } from '../../api/payments';
@@ -12,8 +13,6 @@ function initials(name) {
   return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 }
 
-const instagramUrl = (handle) => `https://instagram.com/${handle.replace(/^@/, '')}`;
-const webUrl = (url) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 // A contestant's campaign posts: fans react with a heart and comment.
 function Posts({ contestantId }) {
@@ -230,11 +229,11 @@ export default function FanContestantsPage() {
               <div className={`fan-contestants__card ${isOpen ? 'is-open' : ''}`} key={c.id}>
                 <button type="button" className="fan-contestants__summary" onClick={() => toggle(c)}>
                   <span className="fan-contestants__avatar">
-                    {c.profileImage ? <img src={c.profileImage} alt="" /> : initials(c.name)}
+                    {c.profileImage ? <img src={c.profileImage} alt="" /> : initials(c.displayName ?? c.name)}
                   </span>
                   <span className="fan-contestants__summary-text">
                     <span className="fan-contestants__name">
-                      {c.name} {c.verified && <BadgeCheck size={14} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
+                      {c.displayName ?? c.name} {c.verified && <BadgeCheck size={14} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
                     </span>
                     <span className="fan-contestants__category">
                       {c.category.name} · {c.level.label}
@@ -259,20 +258,10 @@ export default function FanContestantsPage() {
                       </div>
                     )}
 
-                    {(full.instagram || full.portfolioUrl) && (
-                      <div className="fan-contestants__links">
-                        {full.instagram && (
-                          <a href={instagramUrl(full.instagram)} target="_blank" rel="noreferrer">
-                            <Instagram size={14} /> {full.instagram}
-                          </a>
-                        )}
-                        {full.portfolioUrl && (
-                          <a href={webUrl(full.portfolioUrl)} target="_blank" rel="noreferrer">
-                            <Link2 size={14} /> {full.portfolioUrl}
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    {c.stageName && c.stageName !== c.name && <p className="fan-contestants__muted" style={{ marginBottom: 8 }}>Real name: {c.name}</p>}
+                    <div style={{ marginBottom: 16 }}>
+                      <SocialLinks socials={full.socials} labels />
+                    </div>
 
                     <Posts contestantId={c.id} />
 

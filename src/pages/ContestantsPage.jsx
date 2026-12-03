@@ -3,6 +3,7 @@ import { Search, BadgeCheck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Notice from '../components/ui/Notice';
 import useApi from '../hooks/useApi';
+import SocialLinks from '../components/contestants/SocialLinks';
 import PageHero from '../components/PageHero';
 import './ContestantsPage.scss';
 
@@ -25,7 +26,8 @@ export default function ContestantsPage() {
 
   const filtered = (data?.contestants ?? []).filter((c) => {
     const matchesFilter = filter === 'all' || c.category.slug === filter;
-    const matchesQuery = c.name.toLowerCase().includes(query.trim().toLowerCase());
+    const q = query.trim().toLowerCase();
+    const matchesQuery = c.name.toLowerCase().includes(q) || (c.stageName ?? '').toLowerCase().includes(q);
     return matchesFilter && matchesQuery;
   });
 
@@ -75,21 +77,23 @@ export default function ContestantsPage() {
                 <div className="contestants-page__card" key={c.id}>
                   <div className="contestants-page__avatar" style={c.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
                     {c.profileImage ? (
-                      <img src={c.profileImage} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={c.profileImage} alt={c.displayName ?? c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      initials(c.name)
+                      initials(c.displayName ?? c.name)
                     )}
                   </div>
                   <p className="contestants-page__name">
-                    {c.name} {c.verified && <BadgeCheck size={15} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
+                    {c.displayName ?? c.name} {c.verified && <BadgeCheck size={15} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
                   </p>
+                  {c.stageName && c.stageName !== c.name && <p className="contestants-page__category" style={{ color: '#a8a49b', marginTop: -2 }}>{c.name}</p>}
                   <p className="contestants-page__category">{c.category.name}</p>
                   {/* The public sees the level badge, never the exact vote count. */}
                   <p className="contestants-page__votes">
                     {c.level.label}
                     {c.officialNominee ? ' · Official Nominee' : ''}
                   </p>
-                  <Link to={`/vote?category=${c.category.slug}`} className="btn btn--gold contestants-page__cta">
+                  <SocialLinks socials={c.socials} size={15} className="contestants-page__socials" />
+                  <Link to={`/vote?contestant=${c.id}`} className="btn btn--gold contestants-page__cta">
                     Vote Now
                   </Link>
                 </div>
