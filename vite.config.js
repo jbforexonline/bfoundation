@@ -5,8 +5,14 @@ import react from '@vitejs/plugin-react';
 // Vite otherwise binds to localhost and rejects the Host header Contabo sends.
 export default defineConfig({
   plugins: [react()],
+  css: {
+    preprocessorOptions: {
+      scss: { api: 'modern' },
+    },
+  },
   build: {
     outDir: 'dist',
+    chunkSizeWarningLimit: 900,
   },
   server: {
     host: true,
