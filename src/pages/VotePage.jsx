@@ -185,12 +185,12 @@ export default function VotePage() {
                 >
                   <div className="vote-page__avatar" style={nominee.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
                     {nominee.profileImage ? (
-                      <img src={nominee.profileImage} alt={nominee.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={nominee.profileImage} alt={nominee.displayName ?? nominee.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      initials(nominee.name)
+                      initials(nominee.displayName ?? nominee.name)
                     )}
                   </div>
-                  <p className="vote-page__name">{nominee.name}</p>
+                  <p className="vote-page__name">{nominee.displayName ?? nominee.name}</p>
                   {/* Level badge instead of the vote count (exact counts are admin-only). */}
                   <p className="vote-page__votes">{nominee.level.label}</p>
                   <button

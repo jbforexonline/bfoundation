@@ -1,0 +1,38 @@
+@use '../../styles/variables' as *;
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid $color-border;
+    color: $color-text-muted;
+    font-size: 0.78rem;
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      color: $color-gold;
+      border-color: $color-gold;
+    }
+  }
+
+  &--labels {
+    justify-content: flex-start;
+  }
+}
+
+// Space above the Vote button on the public contestant cards.
+.contestants-page__socials {
+  margin: 4px 0 12px;
+}

@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Users, UserCheck, Award, Ban, CheckCircle2, Plus, User, Mail, Phone, Lock, LayoutGrid, BadgeCheck, Trash2 } from 'lucide-react';
+import {
+  Users, UserCheck, Award, Ban, CheckCircle2, Plus, User, Mail, Phone, Lock, LayoutGrid, BadgeCheck, Trash2,
+  Pencil, Star, Instagram, Youtube, Facebook, Twitter, Music2, Globe, ImagePlus, X, Send,
+} from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -7,14 +10,44 @@ import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
-import { api, titleCase } from '../../api/client';
+import { api, initialsOf, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
 import '../../components/dashboard/DashboardPage.scss';
+import './AdminContestantsPage.scss';
 
 const STATUS_TONE = { ACTIVE: 'success', PENDING: 'warning', SUSPENDED: 'danger' };
-const EMPTY_FORM = { fullName: '', email: '', phone: '', category: '', password: '', verified: true };
+const MAX_PHOTOS = 10;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const EMPTY_FORM = {
+  fullName: '',
+  stageName: '',
+  email: '',
+  phone: '',
+  category: '',
+  bio: '',
+  instagram: '',
+  tiktokUrl: '',
+  youtubeUrl: '',
+  facebookUrl: '',
+  xUrl: '',
+  portfolioUrl: '',
+  password: '',
+  verified: true,
+  approve: true, // true = ACTIVE now (+ email), false = save as PENDING
+};
+const SOCIAL_FIELDS = [
+  ['instagram', 'Instagram', Instagram, '@their.handle'],
+  ['tiktokUrl', 'TikTok', Music2, 'tiktok.com/@their.name'],
+  ['youtubeUrl', 'YouTube', Youtube, 'youtube.com/@their.channel'],
+  ['facebookUrl', 'Facebook', Facebook, 'facebook.com/their.page'],
+  ['xUrl', 'X / Twitter', Twitter, 'x.com/their.name'],
+  ['portfolioUrl', 'Website', Globe, 'https://their-site.rw'],
+];
+const small = { padding: '6px 10px', fontSize: '0.78rem' };
 
+// Contestant management. "Add Contestant" collects the real name, the stage / social media name,
+// social links and photos. Approving (now, or later from the table) emails the contestant their link.
 export default function AdminContestantsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -23,11 +56,14 @@ export default function AdminContestantsPage() {
   const categories = useApi('/categories');
   const [notice, setNotice] = useState(null);
   const [isModalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null); // contestant being edited (null = adding)
   const [form, setForm] = useState(EMPTY_FORM);
+  const [photos, setPhotos] = useState([]); // new files: [{ file, preview }]
+  const [gallery, setGallery] = useState([]); // existing photos when editing
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(null); // row being deleted
+  const [deleting, setDeleting] = useState(null);
   const [keepAccount, setKeepAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
@@ -47,16 +83,174 @@ export default function AdminContestantsPage() {
     }
   };
 
-  const toggleStatus = (row) =>
-    run(() =>
-      api(`/admin/contestants/${row.id}/status`, {
-        method: 'PATCH',
-        body: row.status === 'ACTIVE' ? { status: 'SUSPENDED', reason: 'Suspended from the admin dashboard.' } : { status: 'ACTIVE' },
-      })
+  // Approve (PENDING → ACTIVE) emails the contestant; ACTIVE ↔ SUSPENDED hides / shows them.
+  const setStatus = (row, status) =>
+    run(
+      () =>
+        api(`/admin/contestants/${row.id}/status`, {
+          method: 'PATCH',
+          body: status === 'SUSPENDED' ? { status, reason: 'Suspended from the admin dashboard.' } : { status },
+        }),
+      row.status === 'PENDING' && status === 'ACTIVE'
+        ? `${row.displayName} is approved and now on the website. Their link was emailed to ${row.email}.`
+        : undefined
     );
 
-  const toggleVerified = (row) =>
-    run(() => api(`/admin/contestants/${row.id}/verify`, { method: 'PATCH', body: { verified: !row.verified } }));
+  const toggleVerified = (row) => run(() => api(`/admin/contestants/${row.id}/verify`, { method: 'PATCH', body: { verified: !row.verified } }));
+  const resendEmail = (row) => run(() => api(`/admin/contestants/${row.id}/send-approval-email`, { method: 'POST' }));
+
+  const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: field === 'verified' ? e.target.checked : e.target.value }));
+
+  const resetPhotos = () => {
+    photos.forEach((p) => URL.revokeObjectURL(p.preview));
+    setPhotos([]);
+  };
+
+  const openAdd = () => {
+    resetPhotos();
+    setEditing(null);
+    setGallery([]);
+    setForm({ ...EMPTY_FORM, category: categories.data?.categories?.[0]?.id ?? '' });
+    setErrors({});
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEdit = async (row) => {
+    resetPhotos();
+    setErrors({});
+    setFormError('');
+    try {
+      const { contestant: c } = await api(`/admin/contestants/${row.id}`);
+      setEditing(c);
+      setGallery(c.gallery ?? []);
+      setForm({
+        ...EMPTY_FORM,
+        fullName: c.name,
+        stageName: c.stageName ?? '',
+        email: c.user.email,
+        phone: c.user.phone ?? '',
+        category: c.category.id,
+        bio: c.bio ?? '',
+        instagram: c.instagram ?? '',
+        tiktokUrl: c.tiktokUrl ?? '',
+        youtubeUrl: c.youtubeUrl ?? '',
+        facebookUrl: c.facebookUrl ?? '',
+        xUrl: c.xUrl ?? '',
+        portfolioUrl: c.portfolioUrl ?? '',
+        verified: c.verified,
+      });
+      setModalOpen(true);
+    } catch (err) {
+      setNotice({ tone: 'error', text: err.message });
+    }
+  };
+
+  const addPhotos = (e) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = '';
+    const ok = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= 5 * 1024 * 1024);
+    const skipped = files.filter((f) => !ok.includes(f));
+    setFormError(skipped.length ? `Skipped ${skipped.map((f) => f.name).join(', ')}: use JPG, PNG or WEBP images up to 5 MB.` : '');
+    const room = Math.max(0, MAX_PHOTOS - gallery.length - photos.length);
+    setPhotos((prev) => [...prev, ...ok.slice(0, room).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+  };
+
+  const removeNewPhoto = (i) =>
+    setPhotos((prev) => {
+      URL.revokeObjectURL(prev[i].preview);
+      return prev.filter((_, j) => j !== i);
+    });
+
+  // Existing photos (edit mode): remove, or make it the profile photo, right away.
+  const galleryAction = async (media, action) => {
+    try {
+      const d =
+        action === 'cover'
+          ? await api(`/admin/contestants/${editing.id}/media/${media.id}/cover`, { method: 'PATCH' })
+          : await api(`/admin/contestants/${editing.id}/media/${media.id}`, { method: 'DELETE' });
+      setGallery(d.media);
+      reload();
+    } catch (err) {
+      setFormError(err.message);
+    }
+  };
+
+  // Uploads the new photos one by one; the first photo of a contestant becomes the profile photo.
+  const uploadPhotos = async (contestantId) => {
+    const failed = [];
+    for (const p of photos) {
+      const fd = new FormData();
+      fd.append('image', p.file);
+      try {
+        await api(`/admin/contestants/${contestantId}/media`, { method: 'POST', form: fd });
+      } catch (err) {
+        failed.push(`${p.file.name}: ${err.message}`);
+      }
+    }
+    return failed;
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setErrors({});
+    setFormError('');
+    const profile = {
+      fullName: form.fullName,
+      stageName: form.stageName,
+      bio: form.bio,
+      instagram: form.instagram,
+      tiktokUrl: form.tiktokUrl,
+      youtubeUrl: form.youtubeUrl,
+      facebookUrl: form.facebookUrl,
+      xUrl: form.xUrl,
+      portfolioUrl: form.portfolioUrl,
+      category: form.category,
+    };
+    try {
+      let contestantId;
+      let message;
+      if (editing) {
+        await api(`/admin/contestants/${editing.id}`, { method: 'PATCH', body: profile });
+        if (form.verified !== editing.verified) {
+          await api(`/admin/contestants/${editing.id}/verify`, { method: 'PATCH', body: { verified: form.verified } });
+        }
+        contestantId = editing.id;
+        message = `${form.stageName || form.fullName} was updated.`;
+      } else {
+        const data = await api('/admin/contestants', {
+          method: 'POST',
+          body: {
+            ...profile,
+            email: form.email,
+            phone: form.phone || undefined,
+            password: form.password || undefined,
+            verified: form.verified,
+            status: form.approve ? 'ACTIVE' : 'PENDING',
+          },
+        });
+        contestantId = data.contestant.id;
+        message = data._message;
+      }
+      const count = photos.length;
+      const failed = await uploadPhotos(contestantId);
+      resetPhotos();
+      setModalOpen(false);
+      setNotice({
+        tone: failed.length ? 'error' : 'success',
+        text: failed.length
+          ? `${message} Some photos were not uploaded — ${failed.join('; ')}`
+          : `${message}${count ? ` ${count} photo(s) added.` : ''}`,
+      });
+      reload();
+    } catch (err) {
+      setErrors(err.fieldErrors);
+      setFormError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const confirmDelete = async () => {
     setDeleteError('');
@@ -70,43 +264,13 @@ export default function AdminContestantsPage() {
     }
   };
 
-  const update = (field) => (e) =>
-    setForm((prev) => ({ ...prev, [field]: field === 'verified' ? e.target.checked : e.target.value }));
-
-  const openModal = () => {
-    setForm({ ...EMPTY_FORM, category: categories.data?.categories?.[0]?.id ?? '' });
-    setErrors({});
-    setFormError('');
-    setModalOpen(true);
-  };
-
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setErrors({});
-    setFormError('');
-    try {
-      const body = { ...form, phone: form.phone || undefined, password: form.password || undefined };
-      const data = await api('/admin/contestants', { method: 'POST', body });
-      setModalOpen(false);
-      setNotice({
-        tone: 'success',
-        text: form.password
-          ? `${form.fullName} can now log in on the Contestant tab with ${form.email} and the temporary password you set.`
-          : data._message,
-      });
-      reload();
-    } catch (err) {
-      setErrors(err.fieldErrors);
-      setFormError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const rows = (list.data?.contestants ?? []).map((c) => ({
     id: c.id,
     name: c.name,
+    displayName: c.displayName ?? c.name,
+    stageName: c.stageName,
+    photo: c.profileImage,
+    socials: c.socials ?? {},
     email: c.user.email,
     category: c.category.name,
     votes: c.voteCount,
@@ -121,10 +285,10 @@ export default function AdminContestantsPage() {
       <div className="dash-page__header">
         <div>
           <h1 className="dash-page__title">Contestants</h1>
-          <p className="dash-page__subtitle">Review, approve, and manage every contestant on the platform.</p>
+          <p className="dash-page__subtitle">Add, approve and manage every contestant on the platform.</p>
         </div>
         {isAdmin && (
-          <button type="button" className="btn btn--gold" onClick={openModal}>
+          <button type="button" className="btn btn--gold" onClick={openAdd}>
             <Plus size={16} /> Add Contestant
           </button>
         )}
@@ -134,7 +298,7 @@ export default function AdminContestantsPage() {
       <Notice tone="error">{list.error?.message}</Notice>
 
       <div className="dash-page__stats">
-        <StatCard icon={Users} label="Total Contestants" value={s?.total ?? '—'} />
+        <StatCard icon={Users} label="Total Contestants" value={s?.total ?? '—'} sub={s?.byStatus?.PENDING ? `${s.byStatus.PENDING} waiting for approval` : undefined} />
         <StatCard icon={UserCheck} label="Active" value={s?.byStatus?.ACTIVE ?? '—'} />
         <StatCard icon={Award} label="Top Category" value={s?.topCategory?.category?.name ?? '—'} />
       </div>
@@ -142,7 +306,20 @@ export default function AdminContestantsPage() {
       <DataTable
         emptyLabel={list.loading ? 'Loading…' : 'No contestants yet. Approve an application or add one.'}
         columns={[
-          { key: 'name', label: 'Name' },
+          {
+            key: 'name',
+            label: 'Contestant',
+            render: (row) => (
+              <span className="admin-contestants__who">
+                <span className="admin-contestants__thumb">{row.photo ? <img src={row.photo} alt="" /> : initialsOf(row.displayName)}</span>
+                <span>
+                  <strong>{row.displayName}</strong>
+                  {row.stageName && row.stageName !== row.name && <small>{row.name}</small>}
+                  {Object.keys(row.socials).length > 0 && <small>{Object.keys(row.socials).length} social link(s)</small>}
+                </span>
+              </span>
+            ),
+          },
           { key: 'email', label: 'Login email' },
           { key: 'category', label: 'Category' },
           { key: 'votes', label: 'Votes', render: (row) => row.votes.toLocaleString() },
@@ -152,7 +329,7 @@ export default function AdminContestantsPage() {
             label: 'Status',
             render: (row) => (
               <>
-                <Badge tone={STATUS_TONE[row.status]}>{titleCase(row.status)}</Badge>{' '}
+                <Badge tone={STATUS_TONE[row.status]}>{row.status === 'PENDING' ? 'Waiting for approval' : titleCase(row.status)}</Badge>{' '}
                 {row.verified && <Badge tone="gold">Verified</Badge>}
               </>
             ),
@@ -162,40 +339,47 @@ export default function AdminContestantsPage() {
             label: 'Actions',
             render: (row) => (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className={`btn ${row.status === 'ACTIVE' ? 'btn--outline' : 'btn--gold'}`}
-                  style={{ padding: '6px 14px', fontSize: '0.78rem' }}
-                  onClick={() => toggleStatus(row)}
-                >
-                  {row.status === 'ACTIVE' ? (
-                    <>
-                      <Ban size={14} /> Suspend
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={14} /> Activate
-                    </>
-                  )}
-                </button>
-                <button type="button" className="btn btn--outline" style={{ padding: '6px 14px', fontSize: '0.78rem' }} onClick={() => toggleVerified(row)}>
+                {row.status === 'PENDING' ? (
+                  <button type="button" className="btn btn--gold" style={small} onClick={() => setStatus(row, 'ACTIVE')} title="Publish on the website and email the contestant their link">
+                    <CheckCircle2 size={14} /> Approve
+                  </button>
+                ) : row.status === 'ACTIVE' ? (
+                  <button type="button" className="btn btn--outline" style={small} onClick={() => setStatus(row, 'SUSPENDED')}>
+                    <Ban size={14} /> Suspend
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--gold" style={small} onClick={() => setStatus(row, 'ACTIVE')}>
+                    <CheckCircle2 size={14} /> Activate
+                  </button>
+                )}
+                <button type="button" className="btn btn--outline" style={small} onClick={() => toggleVerified(row)}>
                   <BadgeCheck size={14} /> {row.verified ? 'Unverify' : 'Verify'}
                 </button>
                 {isAdmin && (
-                  <button
-                    type="button"
-                    className="btn btn--outline"
-                    style={{ padding: '6px 10px', fontSize: '0.78rem' }}
-                    aria-label={`Delete ${row.name}`}
-                    title={row.votes > 0 ? 'Has votes: suspend instead' : 'Delete (added by mistake)'}
-                    onClick={() => {
-                      setDeleting(row);
-                      setKeepAccount(false);
-                      setDeleteError('');
-                    }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <>
+                    <button type="button" className="btn btn--outline" style={small} aria-label={`Edit ${row.displayName}`} title="Edit profile, links and photos" onClick={() => openEdit(row)}>
+                      <Pencil size={14} />
+                    </button>
+                    {row.status === 'ACTIVE' && (
+                      <button type="button" className="btn btn--outline" style={small} aria-label={`Email ${row.displayName} their link again`} title="Email their link again" onClick={() => resendEmail(row)}>
+                        <Send size={14} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      style={small}
+                      aria-label={`Delete ${row.displayName}`}
+                      title={row.votes > 0 ? 'Has votes: suspend instead' : 'Delete (added by mistake)'}
+                      onClick={() => {
+                        setDeleting(row);
+                        setKeepAccount(false);
+                        setDeleteError('');
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
                 )}
               </div>
             ),
@@ -204,27 +388,22 @@ export default function AdminContestantsPage() {
         rows={rows}
       />
 
-      <Modal isOpen={Boolean(deleting)} title={deleting ? `Delete ${deleting.name}?` : ''} onClose={() => setDeleting(null)}>
+      <Modal isOpen={Boolean(deleting)} title={deleting ? `Delete ${deleting.displayName}?` : ''} onClose={() => setDeleting(null)}>
         {deleting && (
           <div style={{ display: 'grid', gap: 14, fontSize: '0.88rem' }}>
             <Notice tone="error">{deleteError}</Notice>
             {deleting.votes > 0 ? (
               <p>
-                Fans have already voted for {deleting.name}, so this profile can&rsquo;t be deleted without erasing their votes.
+                Fans have already voted for {deleting.displayName}, so this profile can&rsquo;t be deleted without erasing their votes.
                 Use <strong>Suspend</strong> to hide it from the website instead.
               </p>
             ) : (
               <>
-                <p>
-                  Use this when a contestant was added by mistake. Their profile, photos, posts and messages are removed permanently.
-                </p>
+                <p>Use this when a contestant was added by mistake. Their profile, photos, posts and messages are removed permanently.</p>
                 <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input type="checkbox" checked={keepAccount} onChange={(e) => setKeepAccount(e.target.checked)} />
                   Keep their login ({deleting.email}) as a normal fan account
                 </label>
-                <p style={{ color: '#a8a49b', fontSize: '0.8rem' }}>
-                  If the person already used the site as a fan (tickets, payments, votes), their account is always kept as a fan account.
-                </p>
               </>
             )}
             <div style={{ display: 'flex', gap: 8 }}>
@@ -241,20 +420,20 @@ export default function AdminContestantsPage() {
         )}
       </Modal>
 
-      <Modal isOpen={isModalOpen} title="Add Contestant" onClose={() => setModalOpen(false)}>
-        <Notice tone="error">{formError}</Notice>
-        <form className="auth-form" onSubmit={handleCreate} noValidate>
-          <Field id="c-name" label="Full name" icon={User} error={errors.fullName}>
-            <input id="c-name" type="text" value={form.fullName} onChange={update('fullName')} />
-          </Field>
+      <Modal isOpen={isModalOpen} title={editing ? `Edit ${editing.displayName ?? editing.name}` : 'Add Contestant'} onClose={() => setModalOpen(false)}>
+        <form className="auth-form admin-contestants__form" onSubmit={handleSave} noValidate>
+          <Notice tone="error">{formError}</Notice>
+
+          <p className="admin-contestants__section">Who they are</p>
           <div className="auth-form__row">
-            <Field id="c-email" label="Email (used to log in)" icon={Mail} error={errors.email}>
-              <input id="c-email" type="email" value={form.email} onChange={update('email')} />
+            <Field id="c-name" label="Real name" icon={User} error={errors.fullName}>
+              <input id="c-name" type="text" placeholder="e.g. Itahiwacu Bruce" value={form.fullName} onChange={update('fullName')} />
             </Field>
-            <Field id="c-phone" label="Phone (optional)" icon={Phone} error={errors.phone}>
-              <input id="c-phone" type="tel" placeholder="+250 7xx xxx xxx" value={form.phone} onChange={update('phone')} />
+            <Field id="c-stage" label="Name on social media (optional)" icon={Star} error={errors.stageName}>
+              <input id="c-stage" type="text" placeholder="e.g. Bruce Melodie" value={form.stageName} onChange={update('stageName')} />
             </Field>
           </div>
+          <p className="admin-contestants__hint">The website shows the social media name first, so fans recognise them.</p>
           <Field id="c-category" label="Category" icon={LayoutGrid} error={errors.category} select>
             <select id="c-category" value={form.category} onChange={update('category')}>
               {(categories.data?.categories ?? []).map((c) => (
@@ -264,19 +443,97 @@ export default function AdminContestantsPage() {
               ))}
             </select>
           </Field>
-          <Field id="c-password" label="Temporary password (optional)" icon={Lock} error={errors.password}>
-            <input id="c-password" type="text" placeholder="At least 8 characters" value={form.password} onChange={update('password')} />
+          <Field id="c-bio" label="Short bio (optional)" error={errors.bio}>
+            <textarea id="c-bio" rows={2} maxLength={1000} placeholder="What they do, what they are known for…" value={form.bio} onChange={update('bio')} />
           </Field>
-          <p className="dash-page__subtitle" style={{ margin: 0 }}>
-            With a temporary password the contestant can log in right away (share it with them privately). Leave it empty to email
-            them a link to choose their own password instead.
-          </p>
+
+          <p className="admin-contestants__section">Social media (so people who don&rsquo;t know them can watch their work)</p>
+          <div className="admin-contestants__socials">
+            {SOCIAL_FIELDS.map(([key, label, Icon, placeholder]) => (
+              <Field key={key} id={`c-${key}`} label={label} icon={Icon} error={errors[key]}>
+                <input id={`c-${key}`} type="text" placeholder={placeholder} value={form[key]} onChange={update(key)} />
+              </Field>
+            ))}
+          </div>
+
+          <p className="admin-contestants__section">Photos (shown on the website — the first one is the profile photo)</p>
+          {editing && gallery.length > 0 && (
+            <div className="admin-contestants__photos">
+              {gallery.map((m) => (
+                <div key={m.id} className={`admin-contestants__photo ${m.isCover ? 'is-cover' : ''}`}>
+                  <img src={m.url} alt="" />
+                  {m.isCover ? (
+                    <span className="admin-contestants__cover">Profile photo</span>
+                  ) : (
+                    <button type="button" className="admin-contestants__cover-btn" onClick={() => galleryAction(m, 'cover')}>
+                      Make profile photo
+                    </button>
+                  )}
+                  <button type="button" className="admin-contestants__remove" aria-label="Remove photo" onClick={() => galleryAction(m, 'delete')}>
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="admin-contestants__photos">
+            {photos.map((p, i) => (
+              <div key={p.preview} className="admin-contestants__photo">
+                <img src={p.preview} alt="" />
+                {gallery.length === 0 && i === 0 && <span className="admin-contestants__cover">Profile photo</span>}
+                <button type="button" className="admin-contestants__remove" aria-label="Remove photo" onClick={() => removeNewPhoto(i)}>
+                  <X size={13} />
+                </button>
+              </div>
+            ))}
+            {gallery.length + photos.length < MAX_PHOTOS && (
+              <label className="admin-contestants__add-photo">
+                <ImagePlus size={20} />
+                <span>Add photos</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addPhotos} hidden />
+              </label>
+            )}
+          </div>
+          <p className="admin-contestants__hint">JPG, PNG or WEBP, up to 5 MB each, {MAX_PHOTOS} photos at most.</p>
+
+          {!editing && (
+            <>
+              <p className="admin-contestants__section">Login</p>
+              <div className="auth-form__row">
+                <Field id="c-email" label="Email (the link is sent here)" icon={Mail} error={errors.email}>
+                  <input id="c-email" type="email" value={form.email} onChange={update('email')} />
+                </Field>
+                <Field id="c-phone" label="Phone (optional)" icon={Phone} error={errors.phone}>
+                  <input id="c-phone" type="tel" placeholder="+250 7xx xxx xxx" value={form.phone} onChange={update('phone')} />
+                </Field>
+              </div>
+              <Field id="c-password" label="Temporary password (optional)" icon={Lock} error={errors.password}>
+                <input id="c-password" type="text" placeholder="Leave empty: they choose their own from the email link" value={form.password} onChange={update('password')} />
+              </Field>
+
+              <p className="admin-contestants__section">Approval</p>
+              <label className="admin-contestants__choice">
+                <input type="radio" name="approve" checked={form.approve} onChange={() => setForm((f) => ({ ...f, approve: true }))} />
+                <span>
+                  <strong>Approve now</strong> — shown on the website, and {form.email || 'the contestant'} gets an email with
+                  {form.password ? ' a link to log in.' : ' a link to set their password.'}
+                </span>
+              </label>
+              <label className="admin-contestants__choice">
+                <input type="radio" name="approve" checked={!form.approve} onChange={() => setForm((f) => ({ ...f, approve: false }))} />
+                <span>
+                  <strong>Save as waiting for approval</strong> — not on the website yet. Click <em>Approve</em> in the table later to publish
+                  them and send the email.
+                </span>
+              </label>
+            </>
+          )}
           <label className="auth-form__checkbox">
             <input type="checkbox" checked={form.verified} onChange={update('verified')} />
             Give the verified badge
           </label>
           <button type="submit" className="btn btn--gold auth-form__submit" disabled={saving}>
-            {saving ? 'Creating…' : 'Create Contestant Account'}
+            {saving ? 'Saving…' : editing ? 'Save Changes' : form.approve ? 'Create, approve & email the link' : 'Save as waiting for approval'}
           </button>
         </form>
       </Modal>
