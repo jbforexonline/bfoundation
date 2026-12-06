@@ -35,8 +35,11 @@ export default function Login({ onSwitchMode, onForgotPassword, onClose }) {
 
   const validate = () => {
     const next = {};
-    if (!form.email.trim()) next.email = 'Email is required.';
-    else if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Enter a valid email address.';
+    const id = form.email.trim();
+    if (!id) next.email = 'Email or phone number is required.';
+    else if (id.includes('@') ? !/^\S+@\S+\.\S+$/.test(id) : !/^\+?[0-9\s\-()]{9,20}$/.test(id)) {
+      next.email = 'Enter a valid email address or phone number.';
+    }
     if (!form.password) next.password = 'Password is required.';
     return next;
   };
@@ -94,14 +97,14 @@ export default function Login({ onSwitchMode, onForgotPassword, onClose }) {
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-form__field">
-          <label htmlFor="login-email">Email address</label>
+          <label htmlFor="login-email">Email or phone number</label>
           <div className="auth-form__input-wrap">
             <Mail size={16} />
             <input
               id="login-email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
+              type="text"
+              autoComplete="username"
+              placeholder="you@example.com or +250 7xx xxx xxx"
               value={form.email}
               onChange={update('email')}
             />
