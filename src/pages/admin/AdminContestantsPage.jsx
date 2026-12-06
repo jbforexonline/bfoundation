@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Users, UserCheck, Award, Ban, CheckCircle2, Plus, User, Mail, Phone, Lock, LayoutGrid, BadgeCheck, Trash2,
-  Pencil, Star, Instagram, Youtube, Facebook, Twitter, Music2, Globe, ImagePlus, X, Send,
+  Pencil, Star, Instagram, Youtube, Facebook, Twitter, Music2, Globe, ImagePlus, X, Send, Copy, Check,
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
@@ -35,6 +35,7 @@ const EMPTY_FORM = {
   password: '',
   verified: true,
   approve: true, // true = ACTIVE now (+ email), false = save as PENDING
+  sendEmail: true, // untick to approve without emailing the contestant
 };
 const SOCIAL_FIELDS = [
   ['instagram', 'Instagram', Instagram, '@their.handle'],
@@ -63,6 +64,17 @@ export default function AdminContestantsPage() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const copyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(form.password);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setFormError('Could not copy automatically: select the password and copy it.');
+    }
+  };
   const [deleting, setDeleting] = useState(null);
   const [keepAccount, setKeepAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -92,7 +104,7 @@ export default function AdminContestantsPage() {
           body: status === 'SUSPENDED' ? { status, reason: 'Suspended from the admin dashboard.' } : { status },
         }),
       row.status === 'PENDING' && status === 'ACTIVE'
-        ? `${row.displayName} is approved and now on the website. Their link was emailed to ${row.email}.`
+        ? `${row.displayName} is approved and now on the website. ${row.email ? `Their link was emailed to ${row.email}.` : ''}`
         : undefined
     );
 
@@ -128,7 +140,7 @@ export default function AdminContestantsPage() {
         ...EMPTY_FORM,
         fullName: c.name,
         stageName: c.stageName ?? '',
-        email: c.user.email,
+        email: c.user.email ?? '',
         phone: c.user.phone ?? '',
         category: c.category.id,
         bio: c.bio ?? '',
@@ -223,9 +235,10 @@ export default function AdminContestantsPage() {
           method: 'POST',
           body: {
             ...profile,
-            email: form.email,
+            email: form.email.trim() || undefined,
             phone: form.phone || undefined,
             password: form.password || undefined,
+            sendEmail: form.sendEmail,
             verified: form.verified,
             status: form.approve ? 'ACTIVE' : 'PENDING',
           },
@@ -320,7 +333,7 @@ export default function AdminContestantsPage() {
               </span>
             ),
           },
-          { key: 'email', label: 'Login email' },
+          { key: 'email', label: 'Login email', render: (row) => row.email || '—' },
           { key: 'category', label: 'Category' },
           { key: 'votes', label: 'Votes', render: (row) => row.votes.toLocaleString() },
           { key: 'level', label: 'Level' },
@@ -402,7 +415,7 @@ export default function AdminContestantsPage() {
                 <p>Use this when a contestant was added by mistake. Their profile, photos, posts and messages are removed permanently.</p>
                 <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input type="checkbox" checked={keepAccount} onChange={(e) => setKeepAccount(e.target.checked)} />
-                  Keep their login ({deleting.email}) as a normal fan account
+                  Keep their login{deleting.email ? ` (${deleting.email})` : ''} as a normal fan account
                 </label>
               </>
             )}
@@ -500,7 +513,7 @@ export default function AdminContestantsPage() {
             <>
               <p className="admin-contestants__section">Login</p>
               <div className="auth-form__row">
-                <Field id="c-email" label="Email (the link is sent here)" icon={Mail} error={errors.email}>
+                <Field id="c-email" label="Email (optional — the link is sent here)" icon={Mail} error={errors.email}>
                   <input id="c-email" type="email" value={form.email} onChange={update('email')} />
                 </Field>
                 <Field id="c-phone" label="Phone (optional)" icon={Phone} error={errors.phone}>
@@ -508,17 +521,32 @@ export default function AdminContestantsPage() {
                 </Field>
               </div>
               <Field id="c-password" label="Temporary password (optional)" icon={Lock} error={errors.password}>
-                <input id="c-password" type="text" placeholder="Leave empty: they choose their own from the email link" value={form.password} onChange={update('password')} />
+                <input id="c-password" type="text" placeholder={form.email ? 'Leave empty: they choose their own from the email link' : 'Leave empty, or set one to share with them'} value={form.password} onChange={update('password')} />
               </Field>
+              {form.password && (
+                <button type="button" className="btn btn--outline" style={{ ...small, marginBottom: 8 }} onClick={copyPassword}>
+                  {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy password'}
+                </button>
+              )}
 
               <p className="admin-contestants__section">Approval</p>
               <label className="admin-contestants__choice">
                 <input type="radio" name="approve" checked={form.approve} onChange={() => setForm((f) => ({ ...f, approve: true }))} />
                 <span>
-                  <strong>Approve now</strong> — shown on the website, and {form.email || 'the contestant'} gets an email with
-                  {form.password ? ' a link to log in.' : ' a link to set their password.'}
+                  <strong>Approve now</strong> — shown on the website.
+                  {!form.email
+                    ? ' No email is sent because no email was given.'
+                    : form.sendEmail
+                      ? ` ${form.email} gets an email with ${form.password ? 'a link to log in.' : 'a link to set their password.'}`
+                      : ' No email will be sent.'}
                 </span>
               </label>
+              {form.approve && form.email && (
+                <label className="admin-contestants__choice" style={{ marginLeft: 24 }}>
+                  <input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm((f) => ({ ...f, sendEmail: e.target.checked }))} />
+                  <span>Send the contestant an email</span>
+                </label>
+              )}
               <label className="admin-contestants__choice">
                 <input type="radio" name="approve" checked={!form.approve} onChange={() => setForm((f) => ({ ...f, approve: false }))} />
                 <span>
