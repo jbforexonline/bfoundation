@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, Gift, ThumbsUp } from 'lucide-react';
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Check, Coins, Gift, ThumbsUp } from 'lucide-react';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import PayVoteModal from '../components/PayVoteModal';
 import Notice from '../components/ui/Notice';
 import useApi from '../hooks/useApi';
 import { api } from '../api/client';
@@ -37,6 +38,7 @@ export default function VotePage() {
   const [ballot, setBallot] = useState({}); // { [categorySlug]: contestantId }
   const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(null);
+  const [paying, setPaying] = useState(null); // contestant someone is paying votes for
   const [shared, setShared] = useState(null); // contestant from the voting link
   const [balance, setBalance] = useState(0); // bonus / purchased votes
   const sharedId = params.get('contestant');
@@ -130,7 +132,7 @@ export default function VotePage() {
       <PageHero
         eyebrow="Vote"
         title="Cast your vote"
-        description="Pick a category and support the nominee you believe deserves it. One free vote per category, per person."
+        description="Pick a category and support the nominee you believe deserves it. One free vote per category with a fan account, or pay with Mobile Money to vote without one."
       >
         <div className="vote-tabs" role="tablist" aria-label="Award category">
           {categories.map((cat) => (
@@ -209,14 +211,15 @@ export default function VotePage() {
                       </>
                     )}
                   </button>
-                  {user?.role === 'FAN' && payConfig?.enabled && (
-                    <Link
-                      to={`/dashboard/fan/vote?contestant=${nominee.id}`}
-                      className="btn btn--outline vote-page__btn"
-                      style={{ marginTop: 8, textDecoration: 'none' }}
+                  {payConfig?.enabled && (!user || user.role === 'FAN') && (
+                    <button
+                      type="button"
+                      className="btn btn--gold vote-page__btn"
+                      style={{ marginTop: 8 }}
+                      onClick={() => setPaying(nominee)}
                     >
-                      Buy more votes
-                    </Link>
+                      <Coins size={16} /> Pay &amp; vote
+                    </button>
                   )}
                   {user?.role === 'FAN' && balance > 0 && (
                     <button
@@ -235,6 +238,15 @@ export default function VotePage() {
           </div>
         </div>
       </section>
+
+      {paying && (
+        <PayVoteModal
+          contestant={paying}
+          testMode={payConfig?.mode === 'test'}
+          onClose={() => setPaying(null)}
+          onPaid={(p) => setNotice({ tone: 'success', text: `${p.votes} paid vote${p.votes === 1 ? '' : 's'} added for ${p.contestant?.name ?? 'your contestant'}. Thank you!` })}
+        />
+      )}
     </>
   );
 }
