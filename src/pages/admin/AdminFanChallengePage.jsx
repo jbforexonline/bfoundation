@@ -1,47 +1,110 @@
-import { useState } from 'react';
-import { Plus, Crown, Users, Gift, Pencil, Trash2, Upload, Eye, EyeOff, CalendarDays, Link2, FileText } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Plus, Crown, Gift, Pencil, Trash2, Eye, EyeOff, CalendarDays, FileText, Flag, Search, X } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
-import { api, formatDate, titleCase } from '../../api/client';
+import { api, formatDateTime } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
 import '../../components/auth/AuthForm.scss';
 
-const TONE = { LIVE: 'success', SCHEDULED: 'warning', ENDED: 'neutral', HIDDEN: 'danger' };
-const small = { padding: '6px 12px', fontSize: '0.78rem' };
-const EMPTY = {
-  title: 'Ultimate Fan Challenge',
-  ribbon: '',
-  teamAName: '',
-  teamBName: '',
-  prize: '',
-  prizeNote: '',
-  buttonLabel: 'Explore Challenges',
-  buttonLink: '/events',
-  startsAt: '',
-  endsAt: '',
-  isActive: true,
+const STATE = {
+  LIVE: ['Live', 'success'],
+  SCHEDULED: ['Scheduled', 'warning'],
+  ENDED: ['Ended', 'neutral'],
+  HIDDEN: ['Hidden', 'danger'],
+  DRAFT: ['Add contestants', 'warning'],
 };
+const MAX_CONTESTANTS = 10;
+const small = { padding: '6px 12px', fontSize: '0.78rem' };
+const EMPTY = { title: 'Ultimate Fan Challenge', ribbon: '', contestants: [], prize: '', prizeNote: '', startsAt: '', endsAt: '', isActive: true };
 
-// The date fields are Kigali days: a challenge starts at 00:00 and ends at 23:59 on the chosen day.
-const toDay = (iso) => (iso ? new Date(new Date(iso).getTime() + 2 * 3600 * 1000).toISOString().slice(0, 10) : '');
+// The date fields are in Kigali time (UTC+2), whatever the computer is set to.
+const toLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 2 * 3600 * 1000).toISOString().slice(0, 16) : '');
+const toIso = (local) => (local ? new Date(`${local}:00+02:00`).toISOString() : null);
+
 const toForm = (c) => ({
   title: c.title,
   ribbon: c.ribbon ?? '',
-  teamAName: c.teamA.name,
-  teamBName: c.teamB.name,
+  contestants: c.contestants,
   prize: c.prize ?? '',
   prizeNote: c.prizeNote ?? '',
-  buttonLabel: c.buttonLabel ?? '',
-  buttonLink: c.buttonLink ?? '',
-  startsAt: toDay(c.startsAt),
-  endsAt: toDay(c.endsAt),
+  startsAt: toLocal(c.startsAt),
+  endsAt: toLocal(c.endsAt),
   isActive: c.isActive,
 });
+
+function ContestantPicker({ chosen, onChange, error }) {
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState([]);
+  const text = query.trim();
+
+  useEffect(() => {
+    if (text.length < 2) {
+      setFound([]);
+      return undefined;
+    }
+    let stale = false;
+    const timer = setTimeout(() => {
+      api('/contestants', { query: { search: text, limit: 12 } })
+        .then((d) => !stale && setFound(d.contestants))
+        .catch(() => !stale && setFound([]));
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [text]);
+
+  const add = (c) => {
+    onChange([...chosen, { id: c.id, name: c.displayName ?? c.name, category: c.category?.name }]);
+    setQuery('');
+  };
+  const options = found.filter((c) => !chosen.some((x) => x.id === c.id));
+
+  return (
+    <div>
+      <Field id="fc-search" label={`Contestants in the battle (${chosen.length})`} icon={Search} error={error}>
+        <input
+          id="fc-search"
+          type="text"
+          autoComplete="off"
+          placeholder="Type a name to add a contestant…"
+          value={query}
+          disabled={chosen.length >= MAX_CONTESTANTS}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </Field>
+      {text.length >= 2 && (
+        <div style={{ display: 'grid', gap: 4, maxHeight: 180, overflowY: 'auto', marginTop: 6 }}>
+          {options.map((c) => (
+            <button key={c.id} type="button" className="btn btn--outline" style={{ ...small, justifyContent: 'flex-start' }} onClick={() => add(c)}>
+              <Plus size={13} /> {c.displayName ?? c.name} · {c.category?.name}
+            </button>
+          ))}
+          {!options.length && <span style={{ fontSize: '0.8rem', color: '#a8a49b' }}>No other contestant with this name.</span>}
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+        {chosen.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className="btn btn--outline"
+            style={small}
+            aria-label={`Remove ${c.name}`}
+            onClick={() => onChange(chosen.filter((x) => x.id !== c.id))}
+          >
+            {c.name} <X size={13} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminFanChallengePage() {
   const { user } = useAuth();
@@ -72,17 +135,25 @@ export default function AdminFanChallengePage() {
       setNotice({ tone: 'error', text: err.message });
     }
   };
+  const patch = (c, body) => run(() => api(`/admin/fan-challenges/${c.id}`, { method: 'PATCH', body }));
 
   const save = async (e) => {
     e.preventDefault();
-    setSaving(true);
-    setErrors({});
+    const missing = {};
+    if (form.contestants.length < 2) missing.contestantIds = 'Choose at least two contestants.';
+    if (!form.endsAt) missing.endsAt = 'Choose when the battle ends.';
+    setErrors(missing);
     setFormError('');
-    const body = {
-      ...form,
-      startsAt: form.startsAt ? `${form.startsAt}T00:00:00+02:00` : null,
-      endsAt: form.endsAt ? `${form.endsAt}T23:59:59+02:00` : null,
-    };
+    if (Object.keys(missing).length) return;
+
+    setSaving(true);
+    const { contestants, ...rest } = form;
+    const body = { ...rest, contestantIds: contestants.map((c) => c.id) };
+    // leave untouched dates alone: the form has no seconds
+    if (editing !== 'new' && form.startsAt === toLocal(editing.startsAt)) delete body.startsAt;
+    else body.startsAt = toIso(form.startsAt);
+    if (editing !== 'new' && form.endsAt === toLocal(editing.endsAt)) delete body.endsAt;
+    else body.endsAt = toIso(form.endsAt);
     try {
       const d =
         editing === 'new'
@@ -99,39 +170,10 @@ export default function AdminFanChallengePage() {
     }
   };
 
-  const uploadLogo = (challenge, team) => {
-    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const formData = new FormData();
-      formData.append('logo', file);
-      run(() => api(`/admin/fan-challenges/${challenge.id}/logo/${team}`, { method: 'POST', form: formData }));
-    };
-    input.click();
-  };
-
-  const side = (c, key) => {
-    const team = key === 'a' ? c.teamA : c.teamB;
-    return (
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {team.logo && <img src={team.logo} alt="" style={{ width: 30, height: 30, borderRadius: 6, objectFit: 'cover' }} />}
-        {team.name}
-        {isAdmin && (
-          <button type="button" className="btn btn--outline" style={{ padding: '4px 8px' }} aria-label={`Upload logo for ${team.name}`} title="Upload logo" onClick={() => uploadLogo(c, key)}>
-            <Upload size={13} />
-          </button>
-        )}
-      </span>
-    );
-  };
-
-  const dates = (c) => (c.startsAt || c.endsAt ? `${c.startsAt ? formatDate(c.startsAt) : 'Now'} – ${c.endsAt ? formatDate(c.endsAt) : 'no end'}` : 'Always');
-
   const columns = [
     {
       key: 'title',
-      label: 'Challenge',
+      label: 'Battle',
       render: ({ raw }) => (
         <span>
           {raw.title}
@@ -139,11 +181,40 @@ export default function AdminFanChallengePage() {
         </span>
       ),
     },
-    { key: 'a', label: 'Side 1', render: ({ raw }) => side(raw, 'a') },
-    { key: 'b', label: 'Side 2', render: ({ raw }) => side(raw, 'b') },
+    {
+      key: 'contestants',
+      label: 'Contestants and votes',
+      render: ({ raw }) =>
+        raw.contestants.length
+          ? [...raw.contestants]
+              .sort((a, b) => a.place - b.place)
+              .map((c) => (
+                <div key={c.id}>
+                  {c.place}. {c.name}: <strong>{c.votes.toLocaleString()}</strong> ({c.percent}%)
+                </div>
+              ))
+          : '—',
+    },
     { key: 'prize', label: 'Prize', render: ({ raw }) => raw.prize ?? '—' },
-    { key: 'dates', label: 'Dates', render: ({ raw }) => dates(raw) },
-    { key: 'state', label: 'Status', render: ({ raw }) => <Badge tone={TONE[raw.state]}>{titleCase(raw.state)}</Badge> },
+    {
+      key: 'dates',
+      label: 'Dates',
+      render: ({ raw }) => `${raw.startsAt ? formatDateTime(raw.startsAt) : 'Now'} – ${raw.endsAt ? formatDateTime(raw.endsAt) : 'no end'}`,
+    },
+    {
+      key: 'state',
+      label: 'Status',
+      render: ({ raw }) => (
+        <span>
+          <Badge tone={STATE[raw.state][1]}>{STATE[raw.state][0]}</Badge>
+          {raw.state === 'ENDED' && (
+            <div style={{ marginTop: 4 }}>
+              {raw.winners.length ? `${raw.winners.length > 1 ? 'Draw' : 'Winner'}: ${raw.winners.join(', ')}` : 'No votes'}
+            </div>
+          )}
+        </span>
+      ),
+    },
   ];
   if (isAdmin) {
     columns.push({
@@ -151,14 +222,21 @@ export default function AdminFanChallengePage() {
       label: 'Actions',
       render: ({ raw }) => (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn--outline"
-            style={small}
-            onClick={() => run(() => api(`/admin/fan-challenges/${raw.id}`, { method: 'PATCH', body: { isActive: !raw.isActive } }))}
-          >
-            {raw.isActive ? <EyeOff size={14} /> : <Eye size={14} />} {raw.isActive ? 'Hide' : 'Show'}
-          </button>
+          {raw.state === 'LIVE' && (
+            <button
+              type="button"
+              className="btn btn--outline"
+              style={small}
+              onClick={() => window.confirm(`End “${raw.title}” now and declare the winner?`) && patch(raw, { endsAt: new Date().toISOString() })}
+            >
+              <Flag size={14} /> End now
+            </button>
+          )}
+          {raw.state !== 'DRAFT' && (
+            <button type="button" className="btn btn--outline" style={small} onClick={() => patch(raw, { isActive: !raw.isActive })}>
+              {raw.isActive ? <EyeOff size={14} /> : <Eye size={14} />} {raw.isActive ? 'Hide' : 'Show'}
+            </button>
+          )}
           <button type="button" className="btn btn--outline" style={small} aria-label="Edit" title="Edit" onClick={() => open(raw)}>
             <Pencil size={14} />
           </button>
@@ -182,11 +260,13 @@ export default function AdminFanChallengePage() {
       <div className="dash-page__header">
         <div>
           <h1 className="dash-page__title">Ultimate Fan Challenge</h1>
-          <p className="dash-page__subtitle">The battle shown on the home page. Only live challenges are visible to visitors.</p>
+          <p className="dash-page__subtitle">
+            Put contestants against each other. Every vote they receive between the start and the end counts, and the most votes wins.
+          </p>
         </div>
         {isAdmin && (
           <button type="button" className="btn btn--gold" onClick={() => open(null)}>
-            <Plus size={16} /> Add Challenge
+            <Plus size={16} /> New battle
           </button>
         )}
       </div>
@@ -196,12 +276,12 @@ export default function AdminFanChallengePage() {
 
       <DataTable
         searchable={false}
-        emptyLabel={loading ? 'Loading…' : 'No challenges yet.'}
+        emptyLabel={loading ? 'Loading…' : 'No battles yet.'}
         columns={columns}
         rows={(data?.challenges ?? []).map((c) => ({ id: c.id, raw: c }))}
       />
 
-      <Modal isOpen={Boolean(editing)} title={editing === 'new' ? 'Add challenge' : 'Edit challenge'} onClose={() => setEditing(null)}>
+      <Modal isOpen={Boolean(editing)} title={editing === 'new' ? 'New battle' : 'Edit battle'} onClose={() => setEditing(null)}>
         <form className="auth-form" onSubmit={save} noValidate>
           <Notice tone="error">{formError}</Notice>
           <div className="auth-form__row">
@@ -212,34 +292,23 @@ export default function AdminFanChallengePage() {
               <input id="fc-ribbon" type="text" placeholder="e.g. 6 Months Battle" value={form.ribbon} onChange={update('ribbon')} />
             </Field>
           </div>
-          <div className="auth-form__row">
-            <Field id="fc-a" label="Side 1" icon={Users} error={errors.teamAName}>
-              <input id="fc-a" type="text" placeholder="e.g. Ambassadors of Christ Choir" value={form.teamAName} onChange={update('teamAName')} />
-            </Field>
-            <Field id="fc-b" label="Side 2" icon={Users} error={errors.teamBName}>
-              <input id="fc-b" type="text" placeholder="e.g. Chorale de Kigali" value={form.teamBName} onChange={update('teamBName')} />
-            </Field>
-          </div>
-          <Field id="fc-prize" label="Grand prize (optional)" icon={Gift} error={errors.prize}>
-            <input id="fc-prize" type="text" placeholder="e.g. 5,000,000 RWF" value={form.prize} onChange={update('prize')} />
+          <ContestantPicker
+            chosen={form.contestants}
+            onChange={(contestants) => setForm((prev) => ({ ...prev, contestants }))}
+            error={errors.contestantIds}
+          />
+          <Field id="fc-start" label="Starts (empty = now)" icon={CalendarDays} error={errors.startsAt}>
+            <input id="fc-start" type="datetime-local" style={{ colorScheme: 'dark' }} value={form.startsAt} onChange={update('startsAt')} />
           </Field>
-          <Field id="fc-note" label="Note under the prize (optional)" icon={FileText} error={errors.prizeNote}>
-            <input id="fc-note" type="text" value={form.prizeNote} onChange={update('prizeNote')} />
+          <Field id="fc-end" label="Ends" icon={CalendarDays} error={errors.endsAt}>
+            <input id="fc-end" type="datetime-local" style={{ colorScheme: 'dark' }} value={form.endsAt} onChange={update('endsAt')} />
           </Field>
           <div className="auth-form__row">
-            <Field id="fc-label" label="Button text (optional)" icon={FileText} error={errors.buttonLabel}>
-              <input id="fc-label" type="text" value={form.buttonLabel} onChange={update('buttonLabel')} />
+            <Field id="fc-prize" label="Grand prize (optional)" icon={Gift} error={errors.prize}>
+              <input id="fc-prize" type="text" placeholder="e.g. 5,000,000 RWF" value={form.prize} onChange={update('prize')} />
             </Field>
-            <Field id="fc-link" label="Button opens (optional)" icon={Link2} error={errors.buttonLink}>
-              <input id="fc-link" type="text" placeholder="/events or https://…" value={form.buttonLink} onChange={update('buttonLink')} />
-            </Field>
-          </div>
-          <div className="auth-form__row">
-            <Field id="fc-start" label="Starts (optional)" icon={CalendarDays} error={errors.startsAt}>
-              <input id="fc-start" type="date" value={form.startsAt} onChange={update('startsAt')} />
-            </Field>
-            <Field id="fc-end" label="Ends (optional)" icon={CalendarDays} error={errors.endsAt}>
-              <input id="fc-end" type="date" value={form.endsAt} onChange={update('endsAt')} />
+            <Field id="fc-note" label="Note under the prize (optional)" icon={FileText} error={errors.prizeNote}>
+              <input id="fc-note" type="text" value={form.prizeNote} onChange={update('prizeNote')} />
             </Field>
           </div>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.88rem' }}>
