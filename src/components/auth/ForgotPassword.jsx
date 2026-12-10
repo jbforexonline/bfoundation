@@ -12,11 +12,11 @@ export default function ForgotPassword({ onBackToLogin }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) {
-      setError('Enter the email address on your account.');
+      setError('Enter the email or phone number on your account.');
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setError('Enter a valid email address.');
+    if (!/^\S+@\S+\.\S+$/.test(email.trim()) && !/^\+?[0-9\s\-()]{9,20}$/.test(email.trim())) {
+      setError('Enter a valid email address or phone number.');
       return;
     }
     setError('');
@@ -36,13 +36,16 @@ export default function ForgotPassword({ onBackToLogin }) {
     <div>
       <h3 className="auth-form__title">Reset your password</h3>
       <p className="auth-form__subtitle">
-        Enter the email address linked to your account and we&rsquo;ll send you a reset link.
+        Enter the email or phone number on your account and we&rsquo;ll email you a reset link.
       </p>
 
       {sent ? (
         <div>
           <p className="auth-form__success" role="status">
-            If an account exists for <strong>{email}</strong>, a reset link is on its way.
+            If an account exists for <strong>{email}</strong>, a reset link is on its way to its email address.
+          </p>
+          <p className="auth-form__subtitle">
+            No email on your account? <a href="/contact">Contact us</a> and our team will reset your password.
           </p>
           <button type="button" className="auth-form__switch-btn" onClick={onBackToLogin}>
             <ArrowLeft size={15} />
@@ -52,14 +55,14 @@ export default function ForgotPassword({ onBackToLogin }) {
       ) : (
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-form__field">
-            <label htmlFor="forgot-email">Email address</label>
+            <label htmlFor="forgot-email">Email or phone number</label>
             <div className="auth-form__input-wrap">
               <Mail size={16} />
               <input
                 id="forgot-email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
+                type="text"
+                autoComplete="username"
+                placeholder="you@example.com or 07X XXX XXXX"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />

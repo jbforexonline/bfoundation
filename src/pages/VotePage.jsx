@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Coins, Gift, ThumbsUp } from 'lucide-react';
-import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { Check, Coins, Gift, Receipt, ThumbsUp } from 'lucide-react';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import PayVoteModal from '../components/PayVoteModal';
 import Notice from '../components/ui/Notice';
@@ -95,9 +95,9 @@ export default function VotePage() {
     }
     setSending(contestant.id);
     try {
-      await api('/votes/free', { method: 'POST', body: { contestantId: contestant.id, viaShareLink: viaLink(contestant.id) } });
+      const d = await api('/votes/free', { method: 'POST', body: { contestantId: contestant.id, viaShareLink: viaLink(contestant.id) } });
       setBallot((prev) => ({ ...prev, [active.slug]: contestant.id }));
-      setNotice({ tone: 'success', text: `Your vote for ${contestant.name} in ${active.name} has been recorded. Thank you!` });
+      setNotice({ tone: 'success', text: `Your vote for ${contestant.name} in ${active.name} has been recorded. Thank you!`, receipt: d.vote.id });
     } catch (err) {
       setNotice({
         tone: 'error',
@@ -117,7 +117,7 @@ export default function VotePage() {
     try {
       const d = await api('/votes/spend', { method: 'POST', body: { contestantId: contestant.id, votes: 1, viaShareLink: viaLink(contestant.id) } });
       setBalance(d.voteBalance);
-      setNotice({ tone: 'success', text: `Bonus vote added for ${contestant.name}. You have ${d.voteBalance} left.` });
+      setNotice({ tone: 'success', text: `Bonus vote added for ${contestant.name}. You have ${d.voteBalance} left.`, receipt: d.vote.id });
     } catch (err) {
       setNotice({ tone: 'error', text: err.message });
     } finally {
@@ -166,6 +166,11 @@ export default function VotePage() {
             </p>
           )}
           <Notice tone={notice?.tone}>{notice?.text}</Notice>
+          {notice?.receipt && (
+            <Link to={`/receipt/${notice.receipt}`} className="btn btn--outline" style={{ marginBottom: 20 }}>
+              <Receipt size={16} /> Get receipt
+            </Link>
+          )}
           {votedFor && !notice && (
             <p className="vote-page__confirm" role="status">
               <Check size={16} /> You already used your free vote in {active.name}. Thank you!
@@ -244,7 +249,7 @@ export default function VotePage() {
           contestant={paying}
           testMode={payConfig?.mode === 'test'}
           onClose={() => setPaying(null)}
-          onPaid={(p) => setNotice({ tone: 'success', text: `${p.votes} paid vote${p.votes === 1 ? '' : 's'} added for ${p.contestant?.name ?? 'your contestant'}. Thank you!` })}
+          onPaid={(p) => setNotice({ tone: 'success', text: `${p.votes} paid vote${p.votes === 1 ? '' : 's'} added for ${p.contestant?.name ?? 'your contestant'}. Thank you!`, receipt: p.id })}
         />
       )}
     </>

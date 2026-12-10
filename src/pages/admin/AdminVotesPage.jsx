@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Vote, TrendingUp, Award, Calendar, Plus, User, FileText } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
@@ -11,7 +11,17 @@ import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
 import '../../components/auth/AuthForm.scss';
 
-const EMPTY_FORM = { contestantId: '', votes: '', reason: '' };
+const EMPTY_FORM = { contestantId: '', action: 'ADD', votes: '', reason: '', details: '' };
+const ACTIONS = [
+  ['ADD', 'Add votes'],
+  ['REMOVE', 'Remove votes'],
+  ['SET', 'Set the total'],
+];
+const REASONS = {
+  ADD: ['Offline votes (event or paper)', 'Payment received but votes not added', 'Correcting a mistake', 'Other'],
+  REMOVE: ['Fake or duplicate votes', 'Payment refunded or reversed', 'Breaking the competition rules', 'Votes given to the wrong contestant', 'Correcting a mistake', 'Other'],
+  SET: ['Correcting a mistake', 'Recount of the votes', 'Starting a new round', 'Other'],
+};
 
 function timeAgo(date) {
   if (!date) return '—';
@@ -26,14 +36,29 @@ function timeAgo(date) {
 export default function AdminVotesPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const votes = useApi('/admin/votes', { limit: 100 });
+  const [onlyManual, setOnlyManual] = useState(false);
+  const votes = useApi('/admin/votes', { limit: 100, source: onlyManual ? 'ADJUSTMENT' : undefined });
   const stats = useApi('/admin/votes/stats');
-  const contestants = useApi(isAdmin ? '/admin/contestants' : null, { limit: 100, sort: 'name' });
+  const [contestants, setContestants] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState(null);
+
+  // The API returns at most 100 per page, so read every page.
+  const loadContestants = useCallback(async () => {
+    const all = [];
+    for (let page = 1, pages = 1; page <= pages; page += 1) {
+      const d = await api('/admin/contestants', { query: { limit: 100, sort: 'name', page } });
+      all.push(...d.contestants);
+      pages = d.pagination.totalPages;
+    }
+    setContestants(all);
+  }, []);
+  useEffect(() => {
+    if (isAdmin) loadContestants().catch((err) => setNotice({ tone: 'error', text: err.message }));
+  }, [isAdmin, loadContestants]);
 
   const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
@@ -42,16 +67,24 @@ export default function AdminVotesPage() {
     e.preventDefault();
     setErrors({});
     setFormError('');
+    if (!form.reason || (form.reason === 'Other' && form.details.trim().length < 5)) {
+      setErrors(form.reason ? { details: 'Explain the reason.' } : { reason: 'Choose a reason.' });
+      return;
+    }
+    const details = form.details.trim();
+    let reason = details ? `${form.reason}: ${details}` : form.reason;
+    if (form.reason === 'Other') reason = details;
+    const body = { contestantId: form.contestantId, action: form.action, votes: form.votes, reason };
     try {
-      const res = await api('/admin/votes/adjustments', { method: 'POST', body: form });
+      const res = await api('/admin/votes/adjustments', { method: 'POST', body });
       setModalOpen(false);
       setForm(EMPTY_FORM);
       setNotice({ tone: 'success', text: `Recorded. ${res.contestant.name} now has ${res.contestant.voteCount.toLocaleString()} votes.` });
       votes.reload();
       stats.reload();
-      contestants.reload();
+      loadContestants().catch(() => {});
     } catch (err) {
-      setErrors(err.fieldErrors);
+      setErrors(err.fieldErrors ?? {});
       setFormError(err.message);
     }
   };
@@ -64,6 +97,7 @@ export default function AdminVotesPage() {
     votes: v.votes,
     channel: v.channel,
     by: v.voter?.name ?? v.createdBy?.name ?? '—',
+    reason: v.reason ?? '',
   }));
   const s = stats.data;
   const change = s?.monthOverMonthChange;
@@ -77,7 +111,7 @@ export default function AdminVotesPage() {
         </div>
         {isAdmin && (
           <button type="button" className="btn btn--gold" onClick={() => setModalOpen(true)}>
-            <Plus size={16} /> Adjust Votes
+            <Plus size={16} /> Add / Remove Votes
           </button>
         )}
       </div>
@@ -97,6 +131,17 @@ export default function AdminVotesPage() {
         <StatCard icon={Calendar} label="Last Vote" value={timeAgo(s?.lastVoteAt)} />
       </div>
 
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {[
+          [false, 'All votes'],
+          [true, 'Manual changes'],
+        ].map(([v, l]) => (
+          <button key={l} type="button" className={`btn ${onlyManual === v ? 'btn--gold' : 'btn--outline'}`} style={{ padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => setOnlyManual(v)}>
+            {l}
+          </button>
+        ))}
+      </div>
+
       <DataTable
         emptyLabel={votes.loading ? 'Loading…' : 'No votes yet.'}
         columns={[
@@ -106,31 +151,57 @@ export default function AdminVotesPage() {
           { key: 'votes', label: 'Votes' },
           { key: 'channel', label: 'Channel' },
           { key: 'by', label: 'Voter / Admin' },
+          { key: 'reason', label: 'Reason' },
         ]}
         rows={rows}
       />
 
-      <Modal isOpen={isModalOpen} title="Adjust Votes" onClose={() => setModalOpen(false)}>
+      <Modal isOpen={isModalOpen} title="Add or remove votes" onClose={() => setModalOpen(false)}>
         <Notice tone="error">{formError}</Notice>
         <form className="auth-form" onSubmit={handleAdd} noValidate>
           <Field id="vote-contestant" label="Contestant" icon={User} error={errors.contestantId} select>
             <select id="vote-contestant" value={form.contestantId} onChange={update('contestantId')}>
               <option value="">Choose a contestant…</option>
-              {(contestants.data?.contestants ?? []).map((c) => (
+              {contestants.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} — {c.category.name} ({c.voteCount.toLocaleString()} votes)
                 </option>
               ))}
             </select>
           </Field>
-          <Field id="vote-count" label="Votes (use a minus sign to remove)" icon={Vote} error={errors.votes}>
-            <input id="vote-count" type="number" placeholder="e.g. 10 or -5" value={form.votes} onChange={update('votes')} />
+          <div role="radiogroup" aria-label="What to do" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {ACTIONS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={form.action === value}
+                className={`btn ${form.action === value ? 'btn--gold' : 'btn--outline'}`}
+                style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+                onClick={() => setForm((prev) => ({ ...prev, action: value, reason: '' }))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Field id="vote-count" label={form.action === 'SET' ? 'New total' : 'How many votes'} icon={Vote} error={errors.votes}>
+            <input id="vote-count" type="number" min="0" placeholder="e.g. 10" value={form.votes} onChange={update('votes')} />
           </Field>
-          <Field id="vote-reason" label="Reason (kept in the audit log)" icon={FileText} error={errors.reason}>
-            <input id="vote-reason" type="text" placeholder="e.g. Offline ballots from the gala" value={form.reason} onChange={update('reason')} />
+          <Field id="vote-reason" label="Reason" icon={FileText} error={errors.reason} select>
+            <select id="vote-reason" value={form.reason} onChange={update('reason')}>
+              <option value="">Choose a reason…</option>
+              {REASONS[form.action].map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="vote-details" label={form.reason === 'Other' ? 'Explain the reason' : 'More details (optional)'} icon={FileText} error={errors.details}>
+            <input id="vote-details" type="text" maxLength={400} placeholder="e.g. Ballots from the Kigali gala" value={form.details} onChange={update('details')} />
           </Field>
           <button type="submit" className="btn btn--gold auth-form__submit">
-            Record adjustment
+            {ACTIONS.find(([v]) => v === form.action)[1]}
           </button>
         </form>
       </Modal>

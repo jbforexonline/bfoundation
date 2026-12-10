@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import {
   UserCog, Image, Vote, Activity, TrendingUp, Trophy, Gauge,
-  Megaphone, Download, Share2, Users2, PieChart, Zap, Bell, MessageCircle,
+  Megaphone, Download, Share2, Users2, PieChart, Zap, Bell, MessageCircle, KeyRound,
 } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 
@@ -43,6 +43,7 @@ const NAV_GROUPS = [
     items: [
       { label: 'Notifications', to: '/dashboard/contestant/notifications', icon: Bell, badge: 'notifications' },
       { label: 'Messages', to: '/dashboard/contestant/messages', icon: MessageCircle, badge: 'messages' },
+      { label: 'Password', to: '/dashboard/contestant/password', icon: KeyRound },
     ],
   },
 ];

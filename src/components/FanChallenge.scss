@@ -68,7 +68,19 @@
     }
   }
 
+  &__inner + &__inner {
+    margin-top: 24px;
+  }
+
   &__crest {
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
     width: 72px;
     height: 72px;
     border-radius: $radius-sm;

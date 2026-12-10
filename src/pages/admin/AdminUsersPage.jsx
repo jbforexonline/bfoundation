@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Users, UserPlus, ShieldCheck, Mail, User, Phone, Ban, CheckCircle2, Send, Search } from 'lucide-react';
+import { Users, UserPlus, ShieldCheck, Mail, User, Phone, Ban, CheckCircle2, Send, Search, KeyRound } from 'lucide-react';
+import ResetUserPasswordModal from '../../components/ResetUserPasswordModal';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -32,6 +33,7 @@ export default function AdminUsersPage() {
   const stats = useApi('/admin/users/stats');
   const [notice, setNotice] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [resetting, setResetting] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -122,7 +124,7 @@ export default function AdminUsersPage() {
         emptyLabel={loading ? 'Loading…' : 'No accounts match.'}
         columns={[
           { key: 'name', label: 'Name' },
-          { key: 'email', label: 'Email', render: (row) => <span>{row.email}{!row.raw.emailVerified && <span style={{ color: '#a8a49b' }}> (unverified)</span>}</span> },
+          { key: 'email', label: 'Email', render: (row) => <span>{row.email ?? row.raw.phone ?? '—'}{row.email && !row.raw.emailVerified && <span style={{ color: '#a8a49b' }}> (unverified)</span>}</span> },
           { key: 'role', label: 'Role', render: (row) => <Badge tone={ROLE_TONE[row.role]}>{titleCase(row.role)}</Badge> },
           { key: 'status', label: 'Status', render: (row) => <Badge tone={STATUS_TONE[row.status]}>{titleCase(row.status)}</Badge> },
           { key: 'joined', label: 'Joined', render: (row) => formatDate(row.raw.createdAt) },
@@ -159,7 +161,12 @@ export default function AdminUsersPage() {
                       <option value="ADMIN">Admin</option>
                     </select>
                   )}
-                  {isAdmin && !u.hasPassword && (
+                  {isAdmin && (
+                    <button type="button" className="btn btn--outline" style={small} title="Reset a forgotten password" onClick={() => setResetting(u)}>
+                      <KeyRound size={14} /> Password
+                    </button>
+                  )}
+                  {isAdmin && u.email && !u.hasPassword && (
                     <button
                       type="button"
                       className="btn btn--outline"
@@ -177,6 +184,18 @@ export default function AdminUsersPage() {
         ]}
         rows={rows}
       />
+
+      {resetting && (
+        <ResetUserPasswordModal
+          account={resetting}
+          onClose={() => setResetting(null)}
+          onDone={(text) => {
+            setResetting(null);
+            setNotice({ tone: 'success', text });
+            reload();
+          }}
+        />
+      )}
 
       <Modal isOpen={creating} title="Add staff account" onClose={() => setCreating(false)}>
         <form className="auth-form" onSubmit={create} noValidate>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Check, Smartphone, CreditCard, Globe2, ArrowLeft, Wallet } from 'lucide-react';
+import { Check, Smartphone, CreditCard, Globe2, ArrowLeft, Wallet, Receipt } from 'lucide-react';
 import Notice from '../../components/ui/Notice';
 import PaymentWaiting from '../../components/payments/PaymentWaiting';
 import useApi from '../../hooks/useApi';
@@ -116,6 +116,9 @@ export default function FanVoteCheckoutPage() {
             )}
           </p>
           <div className="vote-checkout__success-actions">
+            <Link to={`/receipt/${started.purchase.id}`} className="btn btn--gold">
+              <Receipt size={16} /> Get receipt
+            </Link>
             <Link to="/dashboard/fan/purchased-votes" className="btn btn--outline">
               View Purchased Votes
             </Link>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, ShoppingCart, TrendingUp, Plus, RefreshCw } from 'lucide-react';
+import { Wallet, ShoppingCart, TrendingUp, Plus, RefreshCw, Receipt } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -68,6 +68,11 @@ export default function FanPurchasedVotesPage() {
             render: (row) => (
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <Badge tone={TONE[row.raw.status]}>{titleCase(row.raw.status)}</Badge>
+                {row.raw.status === 'PAID' && (
+                  <Link to={`/receipt/${row.id}`} className="btn btn--outline" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
+                    <Receipt size={12} /> Receipt
+                  </Link>
+                )}
                 {row.raw.status === 'PENDING' && (
                   <button type="button" className="btn btn--outline" style={{ padding: '4px 10px', fontSize: '0.75rem' }} onClick={() => recheck(row.raw)}>
                     <RefreshCw size={12} /> Check

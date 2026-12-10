@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Phone, Check, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Phone, Check, Loader2, Receipt } from 'lucide-react';
 import Modal from './ui/Modal';
 import Field from './ui/Field';
 import Notice from './ui/Notice';
@@ -126,7 +127,7 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
             {busy ? 'Starting payment…' : `Pay ${chosen ? formatRwf(chosen.priceRwf) : ''}`}
           </button>
           <p style={{ fontSize: '0.8rem', opacity: 0.75, marginBottom: 0 }}>
-            Without an account you won&rsquo;t be able to look this vote up later. Log in first if you want to keep track of it.
+            Without an account you won&rsquo;t be able to look this vote up later, so save your receipt after paying. Log in first if you want to keep track of it.
           </p>
         </form>
       )}
@@ -152,7 +153,12 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
           <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Check size={18} /> Thank you! {purchase.votes} vote{purchase.votes === 1 ? '' : 's'} added for {name}.
           </p>
-          <button type="button" className="btn btn--gold" onClick={onClose}>Done</button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link to={`/receipt/${purchase.id}`} className="btn btn--gold">
+              <Receipt size={16} /> Get receipt
+            </Link>
+            <button type="button" className="btn btn--outline" onClick={onClose}>Done</button>
+          </div>
         </div>
       )}
 
@@ -169,7 +175,12 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
             We have not received a confirmation yet. If you approved the payment, your votes are added automatically once
             it arrives. You do not need to pay again.
           </Notice>
-          <button type="button" className="btn btn--outline" onClick={onClose}>Close</button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link to={`/receipt/${purchase.id}`} className="btn btn--outline">
+              <Receipt size={16} /> Check for my receipt
+            </Link>
+            <button type="button" className="btn btn--outline" onClick={onClose}>Close</button>
+          </div>
         </div>
       )}
     </Modal>

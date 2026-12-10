@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import routes from './routes';
 import { AuthProvider } from './auth/AuthContext';
 import { trackPageView } from './api/client';
+import { applySeo } from './seo';
 
 const router = createBrowserRouter(routes, {
   future: { v7_relativeSplatPath: true, v7_fetcherPersist: true, v7_normalizeFormMethod: true, v7_partialHydration: true, v7_skipActionErrorRevalidation: true },
@@ -12,10 +13,12 @@ const router = createBrowserRouter(routes, {
 // Count page views for the admin Analytics page (paths only, no personal data).
 let lastPath = window.location.pathname;
 trackPageView(lastPath);
+applySeo(lastPath);
 router.subscribe(({ location }) => {
   if (location.pathname !== lastPath) {
     lastPath = location.pathname;
     trackPageView(lastPath);
+    applySeo(lastPath);
   }
 });
 

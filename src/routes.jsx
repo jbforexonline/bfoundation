@@ -14,6 +14,8 @@ import ApplicationPage from './pages/ApplicationPage';
 import AboutPage from './pages/AboutPage';
 import CommunityNominationsPage from './pages/CommunityNominationsPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import ReceiptPage from './pages/ReceiptPage';
+import PasswordPage from './pages/PasswordPage';
 import RequireRole from './auth/RequireRole';
 
 // Fan Dashboard
@@ -41,6 +43,7 @@ import AdminApplicationsPage from './pages/admin/AdminApplicationsPage';
 import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
 import AdminNominationsPage from './pages/admin/AdminNominationsPage';
 import AdminHallOfFamePage from './pages/admin/AdminHallOfFamePage';
+import AdminFanChallengePage from './pages/admin/AdminFanChallengePage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminInboxPage from './pages/admin/AdminInboxPage';
 import AdminSecurityPage from './pages/admin/AdminSecurityPage';
@@ -93,6 +96,7 @@ const routes = [
       { path: 'how-to-vote', element: <HowToVotePage /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'receipt/:id', element: <ReceiptPage /> },
       { path: 'login', element: <LoginRedirect /> },
     ],
   },
@@ -117,6 +121,7 @@ const routes = [
       { path: 'notifications', element: <FanNotificationsPage /> },
       { path: 'event-tickets', element: <FanEventTicketsPage /> },
       { path: 'nominations', element: <FanNominationsPage /> },
+      { path: 'password', element: <PasswordPage /> },
     ],
   },
 
@@ -143,6 +148,8 @@ const routes = [
       { path: 'users', element: <AdminUsersPage /> },
       { path: 'inbox', element: <AdminInboxPage /> },
       { path: 'security', element: <AdminSecurityPage /> },
+      { path: 'fan-challenge', element: <AdminFanChallengePage /> },
+      { path: 'password', element: <PasswordPage /> },
     ],
   },
 
@@ -171,6 +178,7 @@ const routes = [
       { path: 'engagement', element: <ContestantEngagementPage /> },
       { path: 'notifications', element: <ContestantNotificationsPage /> },
       { path: 'messages', element: <ContestantMessagesPage /> },
+      { path: 'password', element: <PasswordPage /> },
     ],
   },
 ];

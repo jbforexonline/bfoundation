@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { User, Mail, Phone, Globe, Vote, Ticket, Megaphone, Lock, Calendar, MapPin, Users, Gift, Copy, Check } from 'lucide-react';
+import { User, Mail, Phone, Globe, Vote, Ticket, Megaphone, Calendar, MapPin, Users, Gift, Copy, Check } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
+import ChangePassword from '../../components/ChangePassword';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
-import { api, session } from '../../api/client';
+import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
 import '../../components/auth/AuthForm.scss';
@@ -66,9 +67,6 @@ export default function FanProfilePage() {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [pwErrors, setPwErrors] = useState({});
-  const [pwNotice, setPwNotice] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -112,22 +110,6 @@ export default function FanProfilePage() {
       setNotice({ tone: 'success', text: `We sent a new verification link to ${user.email}.` });
     } catch (err) {
       setNotice({ tone: 'error', text: err.message });
-    }
-  };
-
-  const changePassword = async (e) => {
-    e.preventDefault();
-    setPwErrors({});
-    setPwNotice(null);
-    try {
-      const data = await api('/auth/change-password', { method: 'POST', body: pw });
-      // Other devices are logged out; this one gets fresh tokens.
-      session.update({ accessToken: data.accessToken, refreshToken: data.refreshToken });
-      setPw({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setPwNotice({ tone: 'success', text: 'Password changed. You were logged out on your other devices.' });
-    } catch (err) {
-      setPwErrors(err.fieldErrors);
-      setPwNotice({ tone: 'error', text: err.message });
     }
   };
 
@@ -216,28 +198,10 @@ export default function FanProfilePage() {
 
       <InviteFriends />
 
-      {user?.hasPassword && (
-        <div style={{ marginTop: 32 }}>
-          <h2 className="dash-page__section-title">Change password</h2>
-          <Notice tone={pwNotice?.tone}>{pwNotice?.text}</Notice>
-          <form className="auth-form" onSubmit={changePassword} noValidate style={{ maxWidth: 480 }}>
-            <Field id="pw-current" label="Current password" icon={Lock} error={pwErrors.currentPassword}>
-              <input id="pw-current" type="password" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
-            </Field>
-            <div className="auth-form__row">
-              <Field id="pw-new" label="New password" icon={Lock} error={pwErrors.newPassword}>
-                <input id="pw-new" type="password" autoComplete="new-password" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
-              </Field>
-              <Field id="pw-confirm" label="Confirm" icon={Lock} error={pwErrors.confirmPassword}>
-                <input id="pw-confirm" type="password" autoComplete="new-password" value={pw.confirmPassword} onChange={(e) => setPw({ ...pw, confirmPassword: e.target.value })} />
-              </Field>
-            </div>
-            <button type="submit" className="btn btn--outline" style={{ alignSelf: 'flex-start', padding: '10px 24px' }}>
-              Change Password
-            </button>
-          </form>
-        </div>
-      )}
+      <div style={{ marginTop: 32 }}>
+        <h2 className="dash-page__section-title">Password</h2>
+        <ChangePassword />
+      </div>
     </div>
   );
 }
