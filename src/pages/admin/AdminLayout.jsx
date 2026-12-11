@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import {
   Users, LayoutGrid, Vote, CreditCard, CalendarDays, Handshake, ClipboardList, BarChart3,
-  Megaphone, Trophy, UserCog, Inbox, ShieldCheck,
+  Megaphone, Trophy, UserCog, Inbox, ShieldCheck, Crown, KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
@@ -16,6 +16,7 @@ const NAV_GROUPS = [
       { label: 'Categories', to: '/dashboard/admin/categories', icon: LayoutGrid },
       { label: 'Votes', to: '/dashboard/admin/votes', icon: Vote },
       { label: 'Hall of Fame', to: '/dashboard/admin/hall-of-fame', icon: Trophy },
+      { label: 'Fan Challenge', to: '/dashboard/admin/fan-challenge', icon: Crown },
     ],
   },
   {
@@ -33,6 +34,10 @@ const NAV_GROUPS = [
       { label: 'Users', to: '/dashboard/admin/users', icon: UserCog },
       { label: 'Inbox & Newsletter', to: '/dashboard/admin/inbox', icon: Inbox },
     ],
+  },
+  {
+    label: 'My account',
+    items: [{ label: 'Password', to: '/dashboard/admin/password', icon: KeyRound }],
   },
 ];
 // Activity log and fraud flags: admins only (moderators don't see this menu item).

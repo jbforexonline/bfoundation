@@ -1,0 +1,135 @@
+@use '../styles/variables' as *;
+
+.receipt {
+  &__inner {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0 $gutter;
+  }
+
+  &__paper {
+    background: #fff;
+    color: #1c1a16;
+    border-radius: $radius-md;
+    border-top: 6px solid $color-gold;
+    padding: 28px;
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+
+    h1 {
+      font-size: 1.1rem;
+      color: #1c1a16;
+    }
+  }
+
+  &__brand {
+    font-family: $font-heading;
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: #8a5a10;
+  }
+
+  &__tagline {
+    font-size: 0.75rem;
+    color: #6b665c;
+  }
+
+  &__totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 22px 0;
+
+    div {
+      border: 1px solid #e4ded2;
+      border-radius: $radius-sm;
+      padding: 12px 14px;
+    }
+
+    span {
+      display: block;
+      font-size: 0.75rem;
+      color: #6b665c;
+    }
+
+    strong {
+      font-family: $font-heading;
+      font-size: 1.3rem;
+    }
+  }
+
+  &__lines {
+    margin: 0;
+
+    div {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 9px 0;
+      border-bottom: 1px dashed #d8d1c3;
+      font-size: 0.88rem;
+    }
+
+    dt {
+      color: #6b665c;
+      flex-shrink: 0;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__status {
+    margin-top: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #1d6b34;
+  }
+
+  &__foot {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: #6b665c;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+}
+
+@media print {
+  html:has(.receipt),
+  body:has(.receipt),
+  .app:has(.receipt) {
+    background: #fff !important;
+  }
+
+  body:has(.receipt) {
+    .app > *:not(.receipt),
+    .receipt__actions {
+      display: none !important;
+    }
+
+    .receipt {
+      padding: 0;
+    }
+
+    .receipt__paper {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, CheckCircle2, XCircle, Clock3, Plus, User, CreditCard, Search, FileText } from 'lucide-react';
+import { Wallet, CheckCircle2, XCircle, Clock3, Plus, User, CreditCard, Search, FileText, RefreshCw, FlaskConical } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -7,7 +7,7 @@ import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
-import { usePaymentConfig } from '../../api/payments';
+import { checkPayment, simulatePayment, usePaymentConfig } from '../../api/payments';
 import { api, formatDateTime, formatNumber, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
@@ -61,6 +61,27 @@ export default function AdminPaymentsPage() {
     } catch (err) {
       setErrors(err.fieldErrors);
       setFormError(err.message);
+    }
+  };
+
+  const [checking, setChecking] = useState(null);
+  const settle = async (payment, request) => {
+    setNotice(null);
+    setChecking(payment.id);
+    try {
+      const p = await request(payment.id);
+      const text = {
+        SUCCESSFUL: 'Paid. The votes or tickets were added and the receipt is ready.',
+        FAILED: `Not paid: ${p.failureReason ?? 'the payment failed.'}`,
+        PENDING: 'Still waiting: the payer has not approved it on their phone yet.',
+      };
+      setNotice({ tone: { SUCCESSFUL: 'success', FAILED: 'error' }[p.status] ?? 'info', text: text[p.status] });
+      list.reload();
+      stats.reload();
+    } catch (err) {
+      setNotice({ tone: 'error', text: err.message });
+    } finally {
+      setChecking(null);
     }
   };
 
@@ -147,8 +168,24 @@ export default function AdminPaymentsPage() {
             key: 'status',
             label: 'Status',
             render: (row) => (
-              <span title={row.raw.failureReason ?? ''}>
+              <span title={row.raw.failureReason ?? ''} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <Badge tone={TONE[row.raw.status]}>{titleCase(row.raw.status)}</Badge>
+                {row.raw.status === 'PENDING' && row.raw.provider === 'PAYPACK' && (
+                  <button type="button" className="btn btn--outline" style={small} disabled={checking === row.id} onClick={() => settle(row.raw, checkPayment)}>
+                    <RefreshCw size={13} /> Check with Paypack
+                  </button>
+                )}
+                {row.raw.status === 'PENDING' && row.raw.provider === 'SIMULATION' && payConfig?.mode === 'test' && (
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    style={small}
+                    disabled={checking === row.id}
+                    onClick={() => settle(row.raw, (id) => simulatePayment(id, 'success'))}
+                  >
+                    <FlaskConical size={13} /> Approve test payment
+                  </button>
+                )}
               </span>
             ),
           },

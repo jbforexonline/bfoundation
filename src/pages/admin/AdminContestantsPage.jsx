@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Users, UserCheck, Award, Ban, CheckCircle2, Plus, User, Mail, Phone, Lock, LayoutGrid, BadgeCheck, Trash2,
-  Pencil, Star, Instagram, Youtube, Facebook, Twitter, Music2, Globe, ImagePlus, X, Send, Copy, Check,
+  Pencil, Star, Instagram, Youtube, Facebook, Twitter, Music2, Globe, ImagePlus, X, Send, Copy, Check, KeyRound,
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
@@ -9,6 +9,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
+import ResetUserPasswordModal from '../../components/ResetUserPasswordModal';
 import useApi from '../../hooks/useApi';
 import { api, initialsOf, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
@@ -83,6 +84,8 @@ export default function AdminContestantsPage() {
     list.reload();
     stats.reload();
   };
+
+  const [resetting, setResetting] = useState(null);
 
   const run = async (fn, success) => {
     setNotice(null);
@@ -284,7 +287,7 @@ export default function AdminContestantsPage() {
     stageName: c.stageName,
     photo: c.profileImage,
     socials: c.socials ?? {},
-    email: c.user.email,
+    userId: c.user.id, phone: c.user.phone, email: c.user.email,
     category: c.category.name,
     votes: c.voteCount,
     level: c.level.label,
@@ -372,6 +375,16 @@ export default function AdminContestantsPage() {
                   <>
                     <button type="button" className="btn btn--outline" style={small} aria-label={`Edit ${row.displayName}`} title="Edit profile, links and photos" onClick={() => openEdit(row)}>
                       <Pencil size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      style={small}
+                      aria-label={`Reset the password of ${row.displayName}`}
+                      title="Reset a forgotten password"
+                      onClick={() => setResetting({ id: row.userId, email: row.email, phone: row.phone, name: row.displayName, role: 'CONTESTANT' })}
+                    >
+                      <KeyRound size={14} />
                     </button>
                     {row.status === 'ACTIVE' && (
                       <button type="button" className="btn btn--outline" style={small} aria-label={`Email ${row.displayName} their link again`} title="Email their link again" onClick={() => resendEmail(row)}>
@@ -565,6 +578,18 @@ export default function AdminContestantsPage() {
           </button>
         </form>
       </Modal>
+
+      {resetting && (
+        <ResetUserPasswordModal
+          account={resetting}
+          onClose={() => setResetting(null)}
+          onDone={(text) => {
+            setResetting(null);
+            setNotice({ tone: 'success', text });
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { Vote, Award, Calendar } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Vote, Award, Calendar, Receipt } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -48,6 +49,7 @@ export default function FanVoteHistoryPage() {
           { key: 'votesUsed', label: 'Votes Used' },
           { key: 'type', label: 'Type' },
           { key: 'status', label: 'Status', render: (row) => <Badge tone="success">{row.status}</Badge> },
+          { key: 'receipt', label: 'Receipt', render: (row) => <Link to={`/receipt/${row.id}`} className="btn btn--outline" style={{ padding: '4px 10px', fontSize: '0.75rem' }}><Receipt size={12} /> View</Link> },
         ]}
         rows={rows}
       />

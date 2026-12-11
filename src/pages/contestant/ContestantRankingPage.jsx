@@ -16,7 +16,7 @@ export default function ContestantRankingPage() {
       <div className="dash-page__header">
         <div>
           <h1 className="dash-page__title">Ranking</h1>
-          <p className="dash-page__subtitle">Your standing in {d?.category.name ?? 'your category'}. Everyone sees levels, not vote numbers.</p>
+          <p className="dash-page__subtitle">Your standing in {d?.category.name ?? 'your category'}. You can see the votes of contestants who are ahead of you.</p>
         </div>
       </div>
 
@@ -28,7 +28,7 @@ export default function ContestantRankingPage() {
           <div className="dash-page__stats">
             <StatCard icon={Trophy} label="Current Rank" value={`#${d.rank}`} sub={`of ${d.total} in ${d.category.name}`} />
             {position?.type === 'lead' ? (
-              <StatCard icon={ArrowUp} label="Your Lead over #2" value={`${position.percent}%`} sub="of your votes" />
+              <StatCard icon={ArrowUp} label="Your Position" value="Leading" sub="You have the most votes" />
             ) : position ? (
               <StatCard icon={ArrowDown} label="Behind the Leader" value={`${position.percent}%`} sub="of the leader's votes" />
             ) : (
@@ -38,9 +38,9 @@ export default function ContestantRankingPage() {
           </div>
 
           <div>
-            <h2 className="dash-page__section-title">Category leaderboard</h2>
+            <h2 className="dash-page__section-title">Contestants in your category</h2>
             <DataTable
-              searchable={false}
+              emptyLabel="No contestants yet."
               columns={[
                 { key: 'rank', label: '#' },
                 {
@@ -56,6 +56,7 @@ export default function ContestantRankingPage() {
                   ),
                 },
                 { key: 'level', label: 'Level', render: (row) => row.level.label },
+                { key: 'votes', label: 'Votes', render: (row) => (row.votes === undefined ? <span style={{ color: '#78746c' }}>Hidden</span> : row.votes.toLocaleString()) },
                 { key: 'you', label: '', render: (row) => (row.isYou ? <Badge tone="gold">You</Badge> : null) },
               ]}
               rows={d.leaderboard}
