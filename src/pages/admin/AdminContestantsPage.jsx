@@ -11,6 +11,7 @@ import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import ResetUserPasswordModal from '../../components/ResetUserPasswordModal';
 import useApi from '../../hooks/useApi';
+import { uploadAdminPhoto } from '../../api/uploads';
 import { api, initialsOf, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
@@ -60,7 +61,8 @@ export default function AdminContestantsPage() {
   const [isModalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null); // contestant being edited (null = adding)
   const [form, setForm] = useState(EMPTY_FORM);
-  const [photos, setPhotos] = useState([]); // new files: [{ file, preview }]
+  const [photos, setPhotos] = useState([]); // already stored in Cloudinary, waiting for Save: [{ url, name }]
+  const [uploading, setUploading] = useState(false);
   const [gallery, setGallery] = useState([]); // existing photos when editing
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -116,10 +118,7 @@ export default function AdminContestantsPage() {
 
   const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: field === 'verified' ? e.target.checked : e.target.value }));
 
-  const resetPhotos = () => {
-    photos.forEach((p) => URL.revokeObjectURL(p.preview));
-    setPhotos([]);
-  };
+  const resetPhotos = () => setPhotos([]);
 
   const openAdd = () => {
     resetPhotos();
@@ -161,21 +160,27 @@ export default function AdminContestantsPage() {
     }
   };
 
-  const addPhotos = (e) => {
+  // Each photo is sent to Cloudinary as soon as it is chosen; the preview is the stored image.
+  const addPhotos = async (e) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    const ok = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= 5 * 1024 * 1024);
-    const skipped = files.filter((f) => !ok.includes(f));
-    setFormError(skipped.length ? `Skipped ${skipped.map((f) => f.name).join(', ')}: use JPG, PNG or WEBP images up to 5 MB.` : '');
     const room = Math.max(0, MAX_PHOTOS - gallery.length - photos.length);
-    setPhotos((prev) => [...prev, ...ok.slice(0, room).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+    const problems = [];
+    setUploading(true);
+    for (const file of files.slice(0, room)) {
+      try {
+        const url = await uploadAdminPhoto(file);
+        setPhotos((prev) => [...prev, { url, name: file.name }]);
+      } catch (err) {
+        problems.push(`${file.name}: ${err.message}`);
+      }
+    }
+    if (files.length > room) problems.push(`Only ${MAX_PHOTOS} photos fit.`);
+    setFormError(problems.join(' '));
+    setUploading(false);
   };
 
-  const removeNewPhoto = (i) =>
-    setPhotos((prev) => {
-      URL.revokeObjectURL(prev[i].preview);
-      return prev.filter((_, j) => j !== i);
-    });
+  const removeNewPhoto = (i) => setPhotos((prev) => prev.filter((_, j) => j !== i));
 
   // Existing photos (edit mode): remove, or make it the profile photo, right away.
   const galleryAction = async (media, action) => {
@@ -195,12 +200,10 @@ export default function AdminContestantsPage() {
   const uploadPhotos = async (contestantId) => {
     const failed = [];
     for (const p of photos) {
-      const fd = new FormData();
-      fd.append('image', p.file);
       try {
-        await api(`/admin/contestants/${contestantId}/media`, { method: 'POST', form: fd });
+        await api(`/admin/contestants/${contestantId}/media`, { method: 'POST', body: { url: p.url } });
       } catch (err) {
-        failed.push(`${p.file.name}: ${err.message}`);
+        failed.push(`${p.name}: ${err.message}`);
       }
     }
     return failed;
@@ -504,15 +507,16 @@ export default function AdminContestantsPage() {
           )}
           <div className="admin-contestants__photos">
             {photos.map((p, i) => (
-              <div key={p.preview} className="admin-contestants__photo">
-                <img src={p.preview} alt="" />
+              <div key={p.url} className="admin-contestants__photo">
+                <img src={p.url} alt="" />
                 {gallery.length === 0 && i === 0 && <span className="admin-contestants__cover">Profile photo</span>}
                 <button type="button" className="admin-contestants__remove" aria-label="Remove photo" onClick={() => removeNewPhoto(i)}>
                   <X size={13} />
                 </button>
               </div>
             ))}
-            {gallery.length + photos.length < MAX_PHOTOS && (
+            {uploading && <span className="admin-contestants__hint">Uploading…</span>}
+            {gallery.length + photos.length < MAX_PHOTOS && !uploading && (
               <label className="admin-contestants__add-photo">
                 <ImagePlus size={20} />
                 <span>Add photos</span>

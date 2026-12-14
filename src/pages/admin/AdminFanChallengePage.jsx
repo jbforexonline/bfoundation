@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
+import { uploadAdminPhoto } from '../../api/uploads';
 import { api, formatDateTime, initialsOf } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
@@ -61,18 +62,35 @@ const Thumb = ({ entry, size = 44 }) => (
 function DraftEntries({ drafts, onChange }) {
   const [name, setName] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [file, setFile] = useState(null);
+  const [photo, setPhoto] = useState(''); // Cloudinary URL
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const picker = useRef(null);
+
+  const choosePhoto = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setUploading(true);
+    setError('');
+    try {
+      setPhoto(await uploadAdminPhoto(f));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const add = () => {
     if (drafts.length >= MAX_ENTRIES) return setError('A battle is between 2 people.');
     if (name.trim().length < 2) return setError('Enter the name.');
-    if (!file) return setError('Choose a photo.');
-    onChange([...drafts, { name: name.trim(), subtitle: subtitle.trim(), file, preview: URL.createObjectURL(file) }]);
+    if (uploading) return setError('Wait for the photo to finish uploading.');
+    if (!photo) return setError('Choose a photo.');
+    onChange([...drafts, { name: name.trim(), subtitle: subtitle.trim(), url: photo }]);
     setName('');
     setSubtitle('');
-    setFile(null);
+    setPhoto('');
     setError('');
   };
 
@@ -82,8 +100,8 @@ function DraftEntries({ drafts, onChange }) {
         The 2 people in the battle ({drafts.length}/{MAX_ENTRIES}) — name, information and photo
       </strong>
       {drafts.map((d, i) => (
-        <div key={d.preview} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src={d.preview} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
+        <div key={d.url} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <img src={d.url} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
           <span style={{ flex: 1 }}>
             {d.name}
             {d.subtitle && <span style={{ color: '#a8a49b' }}> · {d.subtitle}</span>}
@@ -104,9 +122,10 @@ function DraftEntries({ drafts, onChange }) {
             </Field>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
-            <button type="button" className="btn btn--outline" style={small} onClick={() => picker.current?.click()}>
-              <Camera size={14} /> {file ? file.name.slice(0, 22) : 'Upload photo'}
+            {photo && <img src={photo} alt="" style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} />}
+            <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choosePhoto} />
+            <button type="button" className="btn btn--outline" style={small} disabled={uploading} onClick={() => picker.current?.click()}>
+              <Camera size={14} /> {uploading ? 'Uploading…' : photo ? 'Change photo' : 'Upload photo'}
             </button>
             <button type="button" className="btn btn--gold" style={small} onClick={add}>
               <Plus size={14} /> Add person
@@ -123,8 +142,8 @@ function DraftEntries({ drafts, onChange }) {
 function EntriesEditor({ challenge, onChanged }) {
   const [name, setName] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState('');
+  const [preview, setPreview] = useState(''); // Cloudinary URL
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picker = useRef(null);
@@ -132,28 +151,32 @@ function EntriesEditor({ challenge, onChanged }) {
   const replaceTarget = useRef(null);
   const entries = challenge.contestants;
 
-  const choose = (e) => {
+  const choose = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    setUploading(true);
+    setError('');
+    try {
+      setPreview(await uploadAdminPhoto(f));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const add = async () => {
     if (name.trim().length < 2) return setError('Enter the name.');
-    if (!file) return setError('Choose a photo.');
+    if (!preview) return setError('Choose a photo.');
     setBusy(true);
     setError('');
     try {
-      const form = new FormData();
-      form.append('photo', file);
-      form.append('name', name.trim());
-      if (subtitle.trim()) form.append('subtitle', subtitle.trim());
-      const d = await api(`/admin/fan-challenges/${challenge.id}/entries`, { method: 'POST', form });
+      const body = { url: preview, name: name.trim() };
+      if (subtitle.trim()) body.subtitle = subtitle.trim();
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries`, { method: 'POST', body });
       setName('');
       setSubtitle('');
-      setFile(null);
       setPreview('');
       onChanged(d._message);
     } catch (err) {
@@ -191,9 +214,8 @@ function EntriesEditor({ challenge, onChanged }) {
     e.target.value = '';
     if (!f || !entry) return;
     try {
-      const form = new FormData();
-      form.append('photo', f);
-      const d = await api(`/admin/fan-challenges/${challenge.id}/entries/${entry.id}/photo`, { method: 'POST', form });
+      const url = await uploadAdminPhoto(f);
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries/${entry.id}/photo`, { method: 'POST', body: { url } });
       onChanged(d._message);
     } catch (err) {
       setError(err.message);
@@ -271,9 +293,9 @@ function EntriesEditor({ challenge, onChanged }) {
             {preview && <img src={preview} alt="" style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} />}
             <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />
             <button type="button" className="btn btn--outline" style={small} onClick={() => picker.current?.click()}>
-              <Camera size={14} /> {file ? 'Change photo' : 'Upload photo'}
+              <Camera size={14} /> {uploading ? 'Uploading…' : preview ? 'Change photo' : 'Upload photo'}
             </button>
-            <button type="button" className="btn btn--gold" style={small} disabled={busy} onClick={add}>
+            <button type="button" className="btn btn--gold" style={small} disabled={busy || uploading} onClick={add}>
               <Plus size={14} /> {busy ? 'Adding…' : 'Add to battle'}
             </button>
           </div>
@@ -346,11 +368,7 @@ export default function AdminFanChallengePage() {
         const failed = [];
         for (const draft of drafts) {
           try {
-            const fd = new FormData();
-            fd.append('photo', draft.file);
-            fd.append('name', draft.name);
-            if (draft.subtitle) fd.append('subtitle', draft.subtitle);
-            await api(`/admin/fan-challenges/${d.challenge.id}/entries`, { method: 'POST', form: fd });
+            await api(`/admin/fan-challenges/${d.challenge.id}/entries`, { method: 'POST', body: { url: draft.url, name: draft.name, ...(draft.subtitle ? { subtitle: draft.subtitle } : {}) } });
           } catch {
             failed.push(draft.name);
           }
