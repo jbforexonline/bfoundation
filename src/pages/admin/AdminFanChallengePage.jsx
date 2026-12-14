@@ -16,11 +16,11 @@ const STATE = {
   SCHEDULED: ['Scheduled', 'warning'],
   ENDED: ['Ended', 'neutral'],
   HIDDEN: ['Hidden', 'danger'],
-  DRAFT: ['Add 2+ photos', 'warning'],
+  DRAFT: ['Add 2+ people', 'warning'],
 };
 const MAX_ENTRIES = 10;
 const small = { padding: '6px 12px', fontSize: '0.78rem' };
-const EMPTY = { title: 'Ultimate Fan Challenge', ribbon: '', prize: '', prizeNote: '', startsAt: '', endsAt: '', isActive: true };
+const EMPTY = { title: 'Ultimate Fan Challenge', ribbon: '', prize: '', prizeNote: '', startsAt: '', endsAt: '', isActive: true, contestantIds: [] };
 
 // The date fields are in Kigali time (UTC+2), whatever the computer is set to.
 const toLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 2 * 3600 * 1000).toISOString().slice(0, 16) : '');
@@ -34,6 +34,7 @@ const toForm = (c) => ({
   startsAt: toLocal(c.startsAt),
   endsAt: toLocal(c.endsAt),
   isActive: c.isActive,
+  contestantIds: c.contestants.filter((x) => x.contestantId).map((x) => x.contestantId),
 });
 
 const Thumb = ({ entry, size = 44 }) => (
@@ -56,6 +57,99 @@ const Thumb = ({ entry, size = 44 }) => (
     {entry.profileImage ? <img src={entry.profileImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initialsOf(entry.name)}
   </span>
 );
+
+// Choose existing contestants for the battle (their photo and name are used).
+function ContestantPicker({ selected, onChange }) {
+  const [search, setSearch] = useState('');
+  const { data, loading } = useApi('/admin/contestants', { limit: 100, status: 'ACTIVE' });
+  const all = data?.contestants ?? [];
+  const q = search.trim().toLowerCase();
+  const shown = all.filter((c) => !q || (c.displayName ?? c.name).toLowerCase().includes(q) || c.category?.name?.toLowerCase().includes(q));
+  const toggle = (id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <strong style={{ fontSize: '0.9rem' }}>Choose contestants ({selected.length} selected)</strong>
+      <input
+        type="text"
+        placeholder="Search contestants…"
+        aria-label="Search contestants"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #2a2620', background: 'transparent', color: '#fff' }}
+      />
+      <div style={{ maxHeight: 190, overflowY: 'auto', border: '1px solid #2a2620', borderRadius: 8 }}>
+        {loading && <p style={{ padding: 10, color: '#a8a49b' }}>Loading…</p>}
+        {!loading && shown.length === 0 && <p style={{ padding: 10, color: '#a8a49b' }}>No contestants found.</p>}
+        {shown.map((c) => (
+          <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', cursor: 'pointer', borderBottom: '1px solid #1c1812' }}>
+            <input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
+            <Thumb entry={{ name: c.displayName ?? c.name, profileImage: c.profileImage }} size={30} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              {c.displayName ?? c.name}
+              <span style={{ color: '#a8a49b' }}> · {c.category?.name}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Photos + names to add while creating a new battle (uploaded right after the battle is saved).
+function DraftEntries({ drafts, onChange }) {
+  const [name, setName] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState('');
+  const picker = useRef(null);
+
+  const add = () => {
+    if (name.trim().length < 2) return setError('Enter the name.');
+    if (!file) return setError('Choose a photo.');
+    onChange([...drafts, { name: name.trim(), subtitle: subtitle.trim(), file, preview: URL.createObjectURL(file) }]);
+    setName('');
+    setSubtitle('');
+    setFile(null);
+    setError('');
+  };
+
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <strong style={{ fontSize: '0.9rem' }}>Or add people with a photo ({drafts.length} added)</strong>
+      {drafts.map((d, i) => (
+        <div key={d.preview} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <img src={d.preview} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
+          <span style={{ flex: 1 }}>
+            {d.name}
+            {d.subtitle && <span style={{ color: '#a8a49b' }}> · {d.subtitle}</span>}
+          </span>
+          <button type="button" className="btn btn--outline" style={small} onClick={() => onChange(drafts.filter((_, j) => j !== i))} aria-label={`Remove ${d.name}`}>
+            <Trash2 size={13} />
+          </button>
+        </div>
+      ))}
+      <div className="auth-form__row">
+        <Field id="fc-draft-name" label="Name" icon={User}>
+          <input id="fc-draft-name" type="text" placeholder="e.g. Jean Claude" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field id="fc-draft-sub" label="Short label (optional)" icon={FileText}>
+          <input id="fc-draft-sub" type="text" placeholder="e.g. Musician" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+        </Field>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+        <button type="button" className="btn btn--outline" style={small} onClick={() => picker.current?.click()}>
+          <Camera size={14} /> {file ? file.name.slice(0, 22) : 'Choose photo'}
+        </button>
+        <button type="button" className="btn btn--gold" style={small} onClick={add}>
+          <Plus size={14} /> Add person
+        </button>
+      </div>
+      <Notice tone="error">{error}</Notice>
+    </div>
+  );
+}
 
 // The photos + names shown in the battle. The admin uploads them here (no contestant account needed).
 function EntriesEditor({ challenge, onChanged }) {
@@ -213,6 +307,7 @@ export default function AdminFanChallengePage() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [drafts, setDrafts] = useState([]); // people with photos queued while creating a new battle
 
   const challenges = data?.challenges ?? [];
   const editedChallenge = editing && editing !== 'new' ? challenges.find((c) => c.id === editing) : null;
@@ -221,6 +316,7 @@ export default function AdminFanChallengePage() {
   const open = (challenge) => {
     setEditing(challenge ? challenge.id : 'new');
     setForm(challenge ? toForm(challenge) : EMPTY);
+    setDrafts([]);
     setErrors({});
     setFormError('');
   };
@@ -247,6 +343,8 @@ export default function AdminFanChallengePage() {
 
     setSaving(true);
     const body = { ...form };
+    // new battle with nobody chosen: it only has the photo entries; when editing, always send the list so un-ticking works
+    if (!editedChallenge && !body.contestantIds.length) delete body.contestantIds;
     // leave untouched dates alone: the form has no seconds
     if (editedChallenge && form.startsAt === toLocal(editedChallenge.startsAt)) delete body.startsAt;
     else body.startsAt = toIso(form.startsAt);
@@ -254,10 +352,27 @@ export default function AdminFanChallengePage() {
     else body.endsAt = toIso(form.endsAt);
     try {
       if (!editedChallenge) {
-        // keep the window open on the new battle so photos can be added right away
         const d = await api('/admin/fan-challenges', { method: 'POST', body });
-        setNotice({ tone: 'success', text: `${d._message} Now add the photos.` });
-        setEditing(d.challenge.id);
+        // upload the people added with a photo in this form
+        const failed = [];
+        for (const draft of drafts) {
+          try {
+            const fd = new FormData();
+            fd.append('photo', draft.file);
+            fd.append('name', draft.name);
+            if (draft.subtitle) fd.append('subtitle', draft.subtitle);
+            await api(`/admin/fan-challenges/${d.challenge.id}/entries`, { method: 'POST', form: fd });
+          } catch {
+            failed.push(draft.name);
+          }
+        }
+        setDrafts([]);
+        setNotice(
+          failed.length
+            ? { tone: 'error', text: `Battle created, but these photos did not upload: ${failed.join(', ')}. Edit the battle to add them again.` }
+            : { tone: 'success', text: d._message }
+        );
+        setEditing(null);
       } else {
         const d = await api(`/admin/fan-challenges/${editedChallenge.id}`, { method: 'PATCH', body });
         setNotice({ tone: 'success', text: d._message });
@@ -369,7 +484,7 @@ export default function AdminFanChallengePage() {
         <div>
           <h1 className="dash-page__title">Ultimate Fan Challenge</h1>
           <p className="dash-page__subtitle">
-            Create a battle and add the photos and names of the people who compete. Each battle is a slide on the home page.
+            Create a battle, choose contestants and/or add people with a photo and name. Each battle is a slide on the home page.
           </p>
         </div>
         {isAdmin && (
@@ -418,12 +533,18 @@ export default function AdminFanChallengePage() {
             <input type="checkbox" checked={form.isActive} onChange={(e) => setForm((prev) => ({ ...prev, isActive: e.target.checked }))} />
             Show on the home page
           </label>
+
+          {/* Who competes: pick existing contestants and/or add people with a photo. */}
+          <ContestantPicker selected={form.contestantIds} onChange={(contestantIds) => setForm((prev) => ({ ...prev, contestantIds }))} />
+          {!editedChallenge && <DraftEntries drafts={drafts} onChange={setDrafts} />}
+          {errors.contestantIds && <span className="auth-form__error">{errors.contestantIds}</span>}
+
           <button type="submit" className="btn btn--gold auth-form__submit" disabled={saving}>
             {saving ? 'Saving…' : editedChallenge ? 'Save' : 'Create battle'}
           </button>
         </form>
 
-        {editedChallenge ? (
+        {editedChallenge && (
           <EntriesEditor
             challenge={editedChallenge}
             onChanged={(text) => {
@@ -431,8 +552,6 @@ export default function AdminFanChallengePage() {
               reload();
             }}
           />
-        ) : (
-          <p style={{ fontSize: '0.82rem', color: '#a8a49b', marginTop: 12 }}>Create the battle first, then add the photos.</p>
         )}
       </Modal>
     </div>
