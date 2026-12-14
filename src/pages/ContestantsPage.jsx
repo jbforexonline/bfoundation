@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, BadgeCheck } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Notice from '../components/ui/Notice';
 import useApi from '../hooks/useApi';
@@ -13,7 +13,7 @@ function initials(name) {
 
 export default function ContestantsPage() {
   const [params] = useSearchParams();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(params.get('q') ?? ''); // ?q= comes from the header search
   const [filter, setFilter] = useState(params.get('category') ?? 'all'); // category slug
   const { data, error, loading } = useApi('/contestants', { limit: 100, sort: 'level' });
   const { data: catData } = useApi('/categories');
@@ -75,15 +75,17 @@ export default function ContestantsPage() {
             <div className="contestants-page__grid">
               {filtered.map((c) => (
                 <div className="contestants-page__card" key={c.id}>
-                  <div className="contestants-page__avatar" style={c.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
-                    {c.profileImage ? (
-                      <img src={c.profileImage} alt={c.displayName ?? c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      initials(c.displayName ?? c.name)
-                    )}
-                  </div>
+                  <Link to={`/contestants/${c.id}`} aria-label={`View ${c.displayName ?? c.name}`} style={{ display: 'contents' }}>
+                    <div className="contestants-page__avatar" style={c.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
+                      {c.profileImage ? (
+                        <img src={c.profileImage} alt={c.displayName ?? c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        initials(c.displayName ?? c.name)
+                      )}
+                    </div>
+                  </Link>
                   <p className="contestants-page__name">
-                    {c.displayName ?? c.name} {c.verified && <BadgeCheck size={15} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
+                    <Link to={`/contestants/${c.id}`} style={{ color: 'inherit' }}>{c.displayName ?? c.name}</Link>
                   </p>
                   {c.stageName && c.stageName !== c.name && <p className="contestants-page__category" style={{ color: '#a8a49b', marginTop: -2 }}>{c.name}</p>}
                   <p className="contestants-page__category">{c.category.name}</p>

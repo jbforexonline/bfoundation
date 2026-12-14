@@ -60,30 +60,64 @@
     }
   }
 
+  // sliding track of competitor cards
+  &__track-wrap {
+    position: relative;
+  }
+
   &__matchup {
     list-style: none;
     margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    padding: 4px 0;
+    display: flex;
     gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
 
-    &--duel {
-      position: relative;
-      grid-template-columns: 1fr 1fr;
-      gap: 72px;
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
-      &::after {
-        content: 'VS';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-family: $font-heading;
-        font-weight: 800;
-        font-size: 1.4rem;
-        color: $color-gold;
+    // two cards fill the row; more than two slide sideways
+    > li {
+      flex: 0 0 calc((100% - 20px) / 2);
+      scroll-snap-align: start;
+    }
+
+    > li:only-child {
+      flex-basis: 100%;
+    }
+
+    @media (max-width: 600px) {
+      > li {
+        flex-basis: 100%;
       }
+    }
+  }
+
+  &__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid $color-gold;
+    background: rgba(10, 10, 10, 0.85);
+    color: $color-gold;
+    cursor: pointer;
+
+    &--prev {
+      left: -10px;
+    }
+
+    &--next {
+      right: -10px;
     }
   }
 
@@ -105,10 +139,57 @@
     }
   }
 
+  &__nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+
+    > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid $color-border-soft;
+      background: transparent;
+      color: $color-gold;
+      cursor: pointer;
+
+      &:hover {
+        border-color: $color-gold;
+      }
+    }
+  }
+
+  &__dots {
+    display: flex;
+    gap: 8px;
+
+    button {
+      width: 9px;
+      height: 9px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: width 0.2s ease, background 0.2s ease;
+
+      &.is-active {
+        width: 26px;
+        background: $color-gold;
+      }
+    }
+  }
+
   &__crest {
     overflow: hidden;
-    width: 96px;
-    height: 96px;
+    flex: 0 0 auto;
+    width: 150px;
+    height: 150px;
     border-radius: 50%;
     border: 2px solid $color-border-soft;
     display: flex;
@@ -122,6 +203,19 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+  }
+
+  &__person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover .fan-challenge__crest {
+      border-color: $color-gold;
     }
   }
 
@@ -215,18 +309,8 @@
       padding: 24px 14px;
     }
 
-    &__matchup,
-    &__matchup--duel {
-      grid-template-columns: 1fr 1fr;
+    &__matchup {
       gap: 12px;
-    }
-
-    &__matchup--duel {
-      gap: 36px;
-
-      &::after {
-        font-size: 0.95rem;
-      }
     }
 
     &__team {
@@ -234,8 +318,8 @@
     }
 
     &__crest {
-      width: 72px;
-      height: 72px;
+      width: 88px;
+      height: 88px;
     }
 
     &__vote {

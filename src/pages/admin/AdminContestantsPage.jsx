@@ -34,7 +34,7 @@ const EMPTY_FORM = {
   xUrl: '',
   portfolioUrl: '',
   password: '',
-  verified: true,
+  verified: false,
   approve: true, // true = ACTIVE now (+ email), false = save as PENDING
   sendEmail: true, // untick to approve without emailing the contestant
 };

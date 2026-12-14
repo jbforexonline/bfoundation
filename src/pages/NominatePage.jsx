@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { User, Mail, Award, FileText } from 'lucide-react';
+import { User, Mail, Award, FileText, Link2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import Notice from '../components/ui/Notice';
+import PhotoField from '../components/ui/PhotoField';
 import useApi from '../hooks/useApi';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -19,6 +20,8 @@ const INITIAL_FORM = {
   category: CATEGORIES[0],
   yourName: '',
   yourEmail: '',
+  nomineePhoto: '',
+  nomineeLink: '',
   reason: '',
 };
 
@@ -42,6 +45,8 @@ export default function NominatePage() {
     if (!form.yourName.trim()) next.yourName = 'Your name is required.';
     if (!form.yourEmail.trim()) next.yourEmail = 'Your email is required.';
     else if (!/^\S+@\S+\.\S+$/.test(form.yourEmail)) next.yourEmail = 'Enter a valid email address.';
+    const link = form.nomineeLink.trim();
+    if (link && !/^https?:\/\/\S+\.\S+/i.test(link)) next.nomineeLink = 'Enter a valid link (https://...).';
     if (!form.reason.trim() || form.reason.trim().length < 20) {
       next.reason = 'Tell us a bit more — at least 20 characters.';
     }
@@ -124,6 +129,30 @@ export default function NominatePage() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <PhotoField
+                id="nominee-photo"
+                label="Nominee's photo"
+                url={form.nomineePhoto}
+                onChange={(nomineePhoto) => setForm((prev) => ({ ...prev, nomineePhoto }))}
+                error={errors.nomineePhoto}
+                hint="JPG, PNG or WEBP, up to 5 MB."
+              />
+
+              <div className="auth-form__field">
+                <label htmlFor="nominee-link">Link to the nominee&rsquo;s page or profile (optional)</label>
+                <div className="auth-form__input-wrap">
+                  <Link2 size={16} />
+                  <input
+                    id="nominee-link"
+                    type="url"
+                    placeholder="https://instagram.com/…"
+                    value={form.nomineeLink}
+                    onChange={update('nomineeLink')}
+                  />
+                </div>
+                {errors.nomineeLink && <span className="auth-form__error">{errors.nomineeLink}</span>}
               </div>
 
               <div className="auth-form__row">

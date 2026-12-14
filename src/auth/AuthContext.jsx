@@ -56,6 +56,13 @@ export function AuthProvider({ children }) {
     return saveSession(data);
   }, []);
 
+  // Google "Sign in with Google": idToken is the credential Google returns in the browser.
+  // Works for both sign up (new account) and log in (existing account).
+  const loginWithGoogle = useCallback(async ({ idToken, role, country, remember }) => {
+    const data = await api('/auth/google', { method: 'POST', body: { idToken, role, country, remember }, auth: false });
+    return saveSession(data);
+  }, []);
+
   const logout = useCallback(async () => {
     const refreshToken = session.get()?.refreshToken;
     session.clear();
@@ -71,8 +78,8 @@ export function AuthProvider({ children }) {
   const setCurrentUser = useCallback((u) => session.update({ user: u }), []);
 
   const value = useMemo(
-    () => ({ user, ready, isLoggedIn: Boolean(user), login, register, logout, refreshUser, setCurrentUser }),
-    [user, ready, login, register, logout, refreshUser, setCurrentUser]
+    () => ({ user, ready, isLoggedIn: Boolean(user), login, loginWithGoogle, register, logout, refreshUser, setCurrentUser }),
+    [user, ready, login, loginWithGoogle, register, logout, refreshUser, setCurrentUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

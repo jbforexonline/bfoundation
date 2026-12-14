@@ -36,6 +36,15 @@ export function isRwandaMobileMoney(phone) {
   return /^07[2389]\d{7}$/.test(local);
 }
 
+// Price of a typed number of votes: a pack with exactly that many votes keeps its pack price, any other
+// number costs `unitPriceRwf` per vote (same rule as the backend). Returns null for an invalid number.
+export function quoteVotes(raw, packages = [], unitPriceRwf = 2000, maxVotes = 10000) {
+  const n = Number(raw);
+  if (!/^\d+$/.test(String(raw).trim()) || n < 1 || n > maxVotes) return null;
+  const pack = packages.find((p) => p.votes === n);
+  return { votes: n, priceRwf: pack ? pack.priceRwf : n * unitPriceRwf, id: pack?.id };
+}
+
 export const checkPayment = (id) => api(`/payments/${id}/check`, { method: 'POST' }).then((d) => d.payment);
 export const simulatePayment = (id, outcome) =>
   api(`/payments/${id}/simulate`, { method: 'POST', body: { outcome } }).then((d) => d.payment);

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Trophy, Users2, Star, Sun, Heart } from 'lucide-react';
-import HallOfFame from './HallOfFame';
 import RwandaHighlight from './RwandaHighlight';
 import './Hero.scss';
 
@@ -52,10 +51,6 @@ export default function Hero() {
               </li>
             ))}
           </ul>
-        </div>
-
-        <div className="hero__hof">
-          <HallOfFame />
         </div>
 
         <div className="hero__rwanda">

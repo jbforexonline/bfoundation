@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Vote, ChevronDown, BadgeCheck, Check, Heart, MessageCircle, Send } from 'lucide-react';
+import { Search, Vote, ChevronDown, Check, Heart, MessageCircle, Send } from 'lucide-react';
 import Notice from '../../components/ui/Notice';
 import SocialLinks from '../../components/contestants/SocialLinks';
 import useApi from '../../hooks/useApi';
@@ -105,8 +105,6 @@ export default function FanContestantsPage() {
   const [filter, setFilter] = useState('all'); // category slug
   const [expandedId, setExpandedId] = useState(null);
   const [details, setDetails] = useState({}); // { [id]: contestant with gallery }
-  const [ballot, setBallot] = useState({}); // { [categorySlug]: contestantId }
-  const [sending, setSending] = useState(null);
   const [notice, setNotice] = useState(null);
 
   // Search after the fan stops typing.
@@ -128,11 +126,6 @@ export default function FanContestantsPage() {
   useEffect(() => {
     api('/favorites/ids')
       .then((d) => setFavorites(new Set(d.ids)))
-      .catch(() => {});
-    api('/votes/free-status')
-      .then((d) =>
-        setBallot(Object.fromEntries(d.categories.filter((c) => c.votedFor).map((c) => [c.category.slug, c.votedFor.id])))
-      )
       .catch(() => {});
   }, []);
 
@@ -165,32 +158,12 @@ export default function FanContestantsPage() {
     }
   };
 
-  const castVote = async (c) => {
-    setNotice(null);
-    setSending(c.id);
-    try {
-      await api('/votes/free', { method: 'POST', body: { contestantId: c.id } });
-      setBallot((prev) => ({ ...prev, [c.category.slug]: c.id }));
-      setNotice({ tone: 'success', text: `Your vote for ${c.name} in ${c.category.name} has been recorded. Thank you!` });
-    } catch (err) {
-      setNotice({
-        tone: 'error',
-        text:
-          err.code === 'EMAIL_NOT_VERIFIED'
-            ? 'Please verify your email address first (check your inbox for the link we sent when you signed up).'
-            : err.message,
-      });
-    } finally {
-      setSending(null);
-    }
-  };
-
   return (
     <div className="dash-page">
       <div className="dash-page__header">
         <div>
           <h1 className="dash-page__title">Contestants</h1>
-          <p className="dash-page__subtitle">Browse full profiles and cast your free vote — one per category.</p>
+          <p className="dash-page__subtitle">Browse full profiles and vote for your favorites with any number of votes.</p>
         </div>
       </div>
 
@@ -223,7 +196,6 @@ export default function FanContestantsPage() {
           {contestants.map((c) => {
             const isOpen = expandedId === c.id;
             const full = details[c.id] ?? c;
-            const votedFor = ballot[c.category.slug];
             const gallery = full.gallery ?? [];
             return (
               <div className={`fan-contestants__card ${isOpen ? 'is-open' : ''}`} key={c.id}>
@@ -233,7 +205,7 @@ export default function FanContestantsPage() {
                   </span>
                   <span className="fan-contestants__summary-text">
                     <span className="fan-contestants__name">
-                      {c.displayName ?? c.name} {c.verified && <BadgeCheck size={14} style={{ color: '#f0a93a', verticalAlign: '-2px' }} aria-label="Verified" />}
+                      {c.displayName ?? c.name}
                     </span>
                     <span className="fan-contestants__category">
                       {c.category.name} · {c.level.label}
@@ -278,21 +250,8 @@ export default function FanContestantsPage() {
                         <MessageCircle size={15} /> Message
                       </button>
                       {payConfig?.enabled && (
-                        <button type="button" className="btn btn--outline" onClick={() => navigate('/dashboard/fan/vote', { state: { contestant: c } })}>
-                          <Vote size={15} /> Buy votes
-                        </button>
-                      )}
-                      {votedFor === c.id ? (
-                        <button type="button" className="btn btn--outline" disabled>
-                          <Check size={15} /> You voted for {c.name.split(' ')[0]}
-                        </button>
-                      ) : votedFor ? (
-                        <button type="button" className="btn btn--outline" disabled title="One free vote per category">
-                          <Vote size={15} /> Free vote used in {c.category.name}
-                        </button>
-                      ) : (
-                        <button type="button" className="btn btn--gold" disabled={sending === c.id} onClick={() => castVote(c)}>
-                          <Vote size={15} /> {sending === c.id ? 'Voting…' : 'Vote (free)'}
+                        <button type="button" className="btn btn--gold" onClick={() => navigate('/dashboard/fan/vote', { state: { contestant: c } })}>
+                          <Vote size={15} /> Vote
                         </button>
                       )}
                     </div>

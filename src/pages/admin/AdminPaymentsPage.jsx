@@ -151,8 +151,38 @@ export default function AdminPaymentsPage() {
         emptyLabel={list.loading ? 'Loading…' : 'No payments yet.'}
         columns={[
           { key: 'date', label: 'Date', render: (row) => formatDateTime(row.raw.createdAt) },
-          { key: 'user', label: 'Payer', render: (row) => row.raw.user?.name ?? '—' },
-          { key: 'for', label: 'For', render: (row) => PURPOSE[row.raw.purpose] ?? row.raw.purpose },
+          {
+            key: 'user',
+            label: 'Payer',
+            render: (row) => {
+              const v = row.raw.voter;
+              const name = v?.name || row.raw.user?.name;
+              return name || v?.email ? (
+                <span>
+                  {name ?? '—'}
+                  {(v?.email || v?.phone) && (
+                    <span style={{ display: 'block', fontSize: '0.75rem', color: '#a8a49b' }}>{[v.email, v.phone].filter(Boolean).join(' · ')}</span>
+                  )}
+                </span>
+              ) : (
+                '—'
+              );
+            },
+          },
+          {
+            key: 'for',
+            label: 'For',
+            render: (row) => (
+              <span>
+                {PURPOSE[row.raw.purpose] ?? row.raw.purpose}
+                {row.raw.voter?.contestant && (
+                  <span style={{ display: 'block', fontSize: '0.75rem', color: '#a8a49b' }}>
+                    {row.raw.voter.votes.toLocaleString()} vote{row.raw.voter.votes === 1 ? '' : 's'} for {row.raw.voter.contestant}
+                  </span>
+                )}
+              </span>
+            ),
+          },
           { key: 'amount', label: 'Amount', render: (row) => rwf(row.raw.amount) },
           { key: 'method', label: 'Method', render: (row) => `${row.raw.method}${row.raw.phone ? ` · ${row.raw.phone}` : ''}` },
           {
@@ -170,6 +200,9 @@ export default function AdminPaymentsPage() {
             render: (row) => (
               <span title={row.raw.failureReason ?? ''} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <Badge tone={TONE[row.raw.status]}>{titleCase(row.raw.status)}</Badge>
+                {row.raw.status === 'FAILED' && row.raw.failureReason && (
+                  <span style={{ fontSize: '0.75rem', color: '#e0556b' }}>{row.raw.failureReason}</span>
+                )}
                 {row.raw.status === 'PENDING' && row.raw.provider === 'PAYPACK' && (
                   <button type="button" className="btn btn--outline" style={small} disabled={checking === row.id} onClick={() => settle(row.raw, checkPayment)}>
                     <RefreshCw size={13} /> Check with Paypack

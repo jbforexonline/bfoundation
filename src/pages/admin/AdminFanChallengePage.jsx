@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Plus, Crown, Gift, Pencil, Trash2, Eye, EyeOff, CalendarDays, FileText, Flag, Search, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus, Crown, Gift, Pencil, Trash2, Eye, EyeOff, CalendarDays, FileText, Flag, Camera, User } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
-import { api, formatDateTime } from '../../api/client';
+import { api, formatDateTime, initialsOf } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
 import '../../components/auth/AuthForm.scss';
@@ -16,11 +16,11 @@ const STATE = {
   SCHEDULED: ['Scheduled', 'warning'],
   ENDED: ['Ended', 'neutral'],
   HIDDEN: ['Hidden', 'danger'],
-  DRAFT: ['Add contestants', 'warning'],
+  DRAFT: ['Add 2+ photos', 'warning'],
 };
-const MAX_CONTESTANTS = 10;
+const MAX_ENTRIES = 10;
 const small = { padding: '6px 12px', fontSize: '0.78rem' };
-const EMPTY = { title: 'Ultimate Fan Challenge', ribbon: '', contestants: [], prize: '', prizeNote: '', startsAt: '', endsAt: '', isActive: true };
+const EMPTY = { title: 'Ultimate Fan Challenge', ribbon: '', prize: '', prizeNote: '', startsAt: '', endsAt: '', isActive: true };
 
 // The date fields are in Kigali time (UTC+2), whatever the computer is set to.
 const toLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 2 * 3600 * 1000).toISOString().slice(0, 16) : '');
@@ -29,7 +29,6 @@ const toIso = (local) => (local ? new Date(`${local}:00+02:00`).toISOString() : 
 const toForm = (c) => ({
   title: c.title,
   ribbon: c.ribbon ?? '',
-  contestants: c.contestants,
   prize: c.prize ?? '',
   prizeNote: c.prizeNote ?? '',
   startsAt: toLocal(c.startsAt),
@@ -37,71 +36,169 @@ const toForm = (c) => ({
   isActive: c.isActive,
 });
 
-function ContestantPicker({ chosen, onChange, error }) {
-  const [query, setQuery] = useState('');
-  const [found, setFound] = useState([]);
-  const text = query.trim();
+const Thumb = ({ entry, size = 44 }) => (
+  <span
+    style={{
+      width: size,
+      height: size,
+      borderRadius: '50%',
+      overflow: 'hidden',
+      flex: 'none',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: '#1a1006',
+      color: '#f0a93a',
+      fontWeight: 700,
+      border: '1px solid #2a2620',
+    }}
+  >
+    {entry.profileImage ? <img src={entry.profileImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initialsOf(entry.name)}
+  </span>
+);
 
-  useEffect(() => {
-    if (text.length < 2) {
-      setFound([]);
-      return undefined;
-    }
-    let stale = false;
-    const timer = setTimeout(() => {
-      api('/contestants', { query: { search: text, limit: 12 } })
-        .then((d) => !stale && setFound(d.contestants))
-        .catch(() => !stale && setFound([]));
-    }, 300);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [text]);
+// The photos + names shown in the battle. The admin uploads them here (no contestant account needed).
+function EntriesEditor({ challenge, onChanged }) {
+  const [name, setName] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const picker = useRef(null);
+  const replaceInput = useRef(null);
+  const replaceTarget = useRef(null);
+  const entries = challenge.contestants;
 
-  const add = (c) => {
-    onChange([...chosen, { id: c.id, name: c.displayName ?? c.name, category: c.category?.name }]);
-    setQuery('');
+  const choose = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
   };
-  const options = found.filter((c) => !chosen.some((x) => x.id === c.id));
+
+  const add = async () => {
+    if (name.trim().length < 2) return setError('Enter the name.');
+    if (!file) return setError('Choose a photo.');
+    setBusy(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('photo', file);
+      form.append('name', name.trim());
+      if (subtitle.trim()) form.append('subtitle', subtitle.trim());
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries`, { method: 'POST', form });
+      setName('');
+      setSubtitle('');
+      setFile(null);
+      setPreview('');
+      onChanged(d._message);
+    } catch (err) {
+      setError(err.fieldErrors?.name || err.fieldErrors?.photo || err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (entry) => {
+    if (!window.confirm(`Remove ${entry.name}?`)) return;
+    try {
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries/${entry.id}`, { method: 'DELETE' });
+      onChanged(d._message);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const replacePhoto = async (e) => {
+    const f = e.target.files?.[0];
+    const entry = replaceTarget.current;
+    e.target.value = '';
+    if (!f || !entry) return;
+    try {
+      const form = new FormData();
+      form.append('photo', f);
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries/${entry.id}/photo`, { method: 'POST', form });
+      onChanged(d._message);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const rename = async (entry) => {
+    const next = window.prompt('Name', entry.name);
+    if (next === null || next.trim() === entry.name || next.trim().length < 2) return;
+    try {
+      const d = await api(`/admin/fan-challenges/${challenge.id}/entries/${entry.id}`, { method: 'PATCH', body: { name: next.trim() } });
+      onChanged(d._message);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   return (
-    <div>
-      <Field id="fc-search" label={`Contestants in the battle (${chosen.length})`} icon={Search} error={error}>
-        <input
-          id="fc-search"
-          type="text"
-          autoComplete="off"
-          placeholder="Type a name to add a contestant…"
-          value={query}
-          disabled={chosen.length >= MAX_CONTESTANTS}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </Field>
-      {text.length >= 2 && (
-        <div style={{ display: 'grid', gap: 4, maxHeight: 180, overflowY: 'auto', marginTop: 6 }}>
-          {options.map((c) => (
-            <button key={c.id} type="button" className="btn btn--outline" style={{ ...small, justifyContent: 'flex-start' }} onClick={() => add(c)}>
-              <Plus size={13} /> {c.displayName ?? c.name} · {c.category?.name}
+    <div style={{ display: 'grid', gap: 10, padding: '12px 0', borderTop: '1px solid #2a2620', borderBottom: '1px solid #2a2620' }}>
+      <strong style={{ fontSize: '0.9rem' }}>
+        Photos in this battle ({entries.length}/{MAX_ENTRIES}) — add at least 2
+      </strong>
+      <input ref={replaceInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={replacePhoto} />
+      {entries.map((c) => (
+        <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Thumb entry={c} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            {c.name}
+            {c.category && <span style={{ color: '#a8a49b' }}> · {c.category}</span>}
+          </span>
+          {!c.contestantId && (
+            <>
+              <button type="button" className="btn btn--outline" style={small} onClick={() => rename(c)} aria-label={`Rename ${c.name}`}>
+                <Pencil size={13} />
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline"
+                style={small}
+                onClick={() => {
+                  replaceTarget.current = c;
+                  replaceInput.current?.click();
+                }}
+                aria-label={`Change photo of ${c.name}`}
+              >
+                <Camera size={13} />
+              </button>
+              <button type="button" className="btn btn--outline" style={small} onClick={() => remove(c)} aria-label={`Remove ${c.name}`}>
+                <Trash2 size={13} />
+              </button>
+            </>
+          )}
+          {c.contestantId && <span style={{ fontSize: '0.75rem', color: '#a8a49b' }}>linked contestant</span>}
+        </div>
+      ))}
+
+      {entries.length < MAX_ENTRIES && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <div className="auth-form__row">
+            <Field id="fc-entry-name" label="Name" icon={User}>
+              <input id="fc-entry-name" type="text" placeholder="e.g. Jean Claude" value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field id="fc-entry-sub" label="Short label (optional)" icon={FileText}>
+              <input id="fc-entry-sub" type="text" placeholder="e.g. Musician" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+            </Field>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {preview && <img src={preview} alt="" style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} />}
+            <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />
+            <button type="button" className="btn btn--outline" style={small} onClick={() => picker.current?.click()}>
+              <Camera size={14} /> {file ? 'Change photo' : 'Choose photo'}
             </button>
-          ))}
-          {!options.length && <span style={{ fontSize: '0.8rem', color: '#a8a49b' }}>No other contestant with this name.</span>}
+            <button type="button" className="btn btn--gold" style={small} disabled={busy} onClick={add}>
+              <Plus size={14} /> {busy ? 'Adding…' : 'Add to battle'}
+            </button>
+          </div>
         </div>
       )}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        {chosen.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className="btn btn--outline"
-            style={small}
-            aria-label={`Remove ${c.name}`}
-            onClick={() => onChange(chosen.filter((x) => x.id !== c.id))}
-          >
-            {c.name} <X size={13} />
-          </button>
-        ))}
-      </div>
+      <Notice tone="error">{error}</Notice>
     </div>
   );
 }
@@ -110,16 +207,19 @@ export default function AdminFanChallengePage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const { data, error, loading, reload } = useApi('/admin/fan-challenges');
-  const [editing, setEditing] = useState(null); // null | 'new' | challenge
+  const [editing, setEditing] = useState(null); // null | 'new' | challenge id
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
 
+  const challenges = data?.challenges ?? [];
+  const editedChallenge = editing && editing !== 'new' ? challenges.find((c) => c.id === editing) : null;
+
   const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
   const open = (challenge) => {
-    setEditing(challenge ?? 'new');
+    setEditing(challenge ? challenge.id : 'new');
     setForm(challenge ? toForm(challenge) : EMPTY);
     setErrors({});
     setFormError('');
@@ -140,27 +240,29 @@ export default function AdminFanChallengePage() {
   const save = async (e) => {
     e.preventDefault();
     const missing = {};
-    if (form.contestants.length < 2) missing.contestantIds = 'Choose at least two contestants.';
     if (!form.endsAt) missing.endsAt = 'Choose when the battle ends.';
     setErrors(missing);
     setFormError('');
     if (Object.keys(missing).length) return;
 
     setSaving(true);
-    const { contestants, ...rest } = form;
-    const body = { ...rest, contestantIds: contestants.map((c) => c.id) };
+    const body = { ...form };
     // leave untouched dates alone: the form has no seconds
-    if (editing !== 'new' && form.startsAt === toLocal(editing.startsAt)) delete body.startsAt;
+    if (editedChallenge && form.startsAt === toLocal(editedChallenge.startsAt)) delete body.startsAt;
     else body.startsAt = toIso(form.startsAt);
-    if (editing !== 'new' && form.endsAt === toLocal(editing.endsAt)) delete body.endsAt;
+    if (editedChallenge && form.endsAt === toLocal(editedChallenge.endsAt)) delete body.endsAt;
     else body.endsAt = toIso(form.endsAt);
     try {
-      const d =
-        editing === 'new'
-          ? await api('/admin/fan-challenges', { method: 'POST', body })
-          : await api(`/admin/fan-challenges/${editing.id}`, { method: 'PATCH', body });
-      setNotice({ tone: 'success', text: d._message });
-      setEditing(null);
+      if (!editedChallenge) {
+        // keep the window open on the new battle so photos can be added right away
+        const d = await api('/admin/fan-challenges', { method: 'POST', body });
+        setNotice({ tone: 'success', text: `${d._message} Now add the photos.` });
+        setEditing(d.challenge.id);
+      } else {
+        const d = await api(`/admin/fan-challenges/${editedChallenge.id}`, { method: 'PATCH', body });
+        setNotice({ tone: 'success', text: d._message });
+        setEditing(null);
+      }
       reload();
     } catch (err) {
       setErrors(err.fieldErrors ?? {});
@@ -183,14 +285,22 @@ export default function AdminFanChallengePage() {
     },
     {
       key: 'contestants',
-      label: 'Contestants and votes',
+      label: 'Competitors',
       render: ({ raw }) =>
         raw.contestants.length
           ? [...raw.contestants]
               .sort((a, b) => a.place - b.place)
               .map((c) => (
-                <div key={c.id}>
-                  {c.place}. {c.name}: <strong>{c.votes.toLocaleString()}</strong> ({c.percent}%)
+                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '2px 0' }}>
+                  <Thumb entry={c} size={26} />
+                  <span>
+                    {c.name}
+                    {raw.hasVotes && c.contestantId && (
+                      <>
+                        : <strong>{c.votes.toLocaleString()}</strong> ({c.percent}%)
+                      </>
+                    )}
+                  </span>
                 </div>
               ))
           : '—',
@@ -207,10 +317,8 @@ export default function AdminFanChallengePage() {
       render: ({ raw }) => (
         <span>
           <Badge tone={STATE[raw.state][1]}>{STATE[raw.state][0]}</Badge>
-          {raw.state === 'ENDED' && (
-            <div style={{ marginTop: 4 }}>
-              {raw.winners.length ? `${raw.winners.length > 1 ? 'Draw' : 'Winner'}: ${raw.winners.join(', ')}` : 'No votes'}
-            </div>
+          {raw.state === 'ENDED' && raw.winners.length > 0 && (
+            <div style={{ marginTop: 4 }}>{`${raw.winners.length > 1 ? 'Draw' : 'Winner'}: ${raw.winners.join(', ')}`}</div>
           )}
         </span>
       ),
@@ -227,7 +335,7 @@ export default function AdminFanChallengePage() {
               type="button"
               className="btn btn--outline"
               style={small}
-              onClick={() => window.confirm(`End “${raw.title}” now and declare the winner?`) && patch(raw, { endsAt: new Date().toISOString() })}
+              onClick={() => window.confirm(`End “${raw.title}” now?`) && patch(raw, { endsAt: new Date().toISOString() })}
             >
               <Flag size={14} /> End now
             </button>
@@ -261,7 +369,7 @@ export default function AdminFanChallengePage() {
         <div>
           <h1 className="dash-page__title">Ultimate Fan Challenge</h1>
           <p className="dash-page__subtitle">
-            Put contestants against each other. Every vote they receive between the start and the end counts, and the most votes wins.
+            Create a battle and add the photos and names of the people who compete. Each battle is a slide on the home page.
           </p>
         </div>
         {isAdmin && (
@@ -278,7 +386,7 @@ export default function AdminFanChallengePage() {
         searchable={false}
         emptyLabel={loading ? 'Loading…' : 'No battles yet.'}
         columns={columns}
-        rows={(data?.challenges ?? []).map((c) => ({ id: c.id, raw: c }))}
+        rows={challenges.map((c) => ({ id: c.id, raw: c }))}
       />
 
       <Modal isOpen={Boolean(editing)} title={editing === 'new' ? 'New battle' : 'Edit battle'} onClose={() => setEditing(null)}>
@@ -289,14 +397,9 @@ export default function AdminFanChallengePage() {
               <input id="fc-title" type="text" value={form.title} onChange={update('title')} />
             </Field>
             <Field id="fc-ribbon" label="Ribbon (optional)" icon={FileText} error={errors.ribbon}>
-              <input id="fc-ribbon" type="text" placeholder="e.g. 6 Months Battle" value={form.ribbon} onChange={update('ribbon')} />
+              <input id="fc-ribbon" type="text" placeholder="e.g. 3 Months Battle" value={form.ribbon} onChange={update('ribbon')} />
             </Field>
           </div>
-          <ContestantPicker
-            chosen={form.contestants}
-            onChange={(contestants) => setForm((prev) => ({ ...prev, contestants }))}
-            error={errors.contestantIds}
-          />
           <Field id="fc-start" label="Starts (empty = now)" icon={CalendarDays} error={errors.startsAt}>
             <input id="fc-start" type="datetime-local" style={{ colorScheme: 'dark' }} value={form.startsAt} onChange={update('startsAt')} />
           </Field>
@@ -316,9 +419,21 @@ export default function AdminFanChallengePage() {
             Show on the home page
           </label>
           <button type="submit" className="btn btn--gold auth-form__submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Saving…' : editedChallenge ? 'Save' : 'Create battle'}
           </button>
         </form>
+
+        {editedChallenge ? (
+          <EntriesEditor
+            challenge={editedChallenge}
+            onChanged={(text) => {
+              setNotice({ tone: 'success', text });
+              reload();
+            }}
+          />
+        ) : (
+          <p style={{ fontSize: '0.82rem', color: '#a8a49b', marginTop: 12 }}>Create the battle first, then add the photos.</p>
+        )}
       </Modal>
     </div>
   );

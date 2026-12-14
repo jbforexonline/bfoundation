@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Chrome, Facebook, User, Star, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Facebook, User, Star, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import Notice from '../ui/Notice';
+import GoogleButton from './GoogleButton';
 import './AuthForm.scss';
 
 const ROLES = [
@@ -153,10 +154,16 @@ export default function Login({ onSwitchMode, onForgotPassword, onClose }) {
         <div className="auth-form__divider">or continue with</div>
 
         <div className="auth-form__social-row">
-          <button type="button" className="auth-form__social-btn">
-            <Chrome size={16} />
-            Google
-          </button>
+          <GoogleButton
+            role={role}
+            remember={form.remember}
+            onSuccess={(user) => {
+              setApiError('');
+              setSubmitted(true);
+              setTimeout(() => onClose?.(user), 700);
+            }}
+            onError={setApiError}
+          />
           <button type="button" className="auth-form__social-btn">
             <Facebook size={16} />
             Facebook

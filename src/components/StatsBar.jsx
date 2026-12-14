@@ -1,4 +1,4 @@
-import { Star, Users, BarChart3, Users2 } from 'lucide-react';
+import { Star, Users, UserCheck, Users2 } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import './StatsBar.scss';
 
@@ -17,7 +17,7 @@ export default function StatsBar() {
   const stats = [
     { icon: Star, value: rounded(data?.categories), label: 'Award Categories', sub: prize },
     { icon: Users, value: rounded(data?.contestants), label: 'Contestants', sub: 'Competing right now' },
-    { icon: BarChart3, value: rounded(data?.votesCast), label: 'Votes Cast', sub: 'By fans across the region' },
+    { icon: UserCheck, value: rounded(data?.registeredFans), label: 'Registered Fans', sub: 'Signed up to vote and support' },
     { icon: Users2, value: rounded(data?.members), label: 'Community Members', sub: 'Fans and contestants' },
   ];
 

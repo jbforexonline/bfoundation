@@ -36,7 +36,7 @@ export default function AdminNominationsPage() {
   const [notice, setNotice] = useState(null);
   const [selected, setSelected] = useState(null);
   const [mode, setMode] = useState(null); // 'view' | 'approve' | 'reject'
-  const [form, setForm] = useState({ email: '', phone: '', password: '', verified: true, reason: '' });
+  const [form, setForm] = useState({ email: '', phone: '', password: '', verified: false, reason: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -44,7 +44,7 @@ export default function AdminNominationsPage() {
   const open = (n, m) => {
     setSelected(n);
     setMode(m);
-    setForm({ email: n.nomineeEmail ?? '', phone: n.nomineePhone ?? '', password: '', verified: true, reason: '' });
+    setForm({ email: n.nomineeEmail ?? '', phone: n.nomineePhone ?? '', password: '', verified: false, reason: '' });
     setErrors({});
     setFormError('');
   };
@@ -184,6 +184,17 @@ export default function AdminNominationsPage() {
       >
         {selected && mode === 'view' && (
           <div style={{ display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+            {selected.nomineePhoto && (
+              <img src={selected.nomineePhoto} alt={selected.nomineeName} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />
+            )}
+            {selected.nomineeLink && (
+              <p>
+                <strong>Link:</strong>{' '}
+                <a href={selected.nomineeLink} target="_blank" rel="noreferrer" style={{ color: '#f0a93a' }}>
+                  {selected.nomineeLink}
+                </a>
+              </p>
+            )}
             <p>
               <strong>Category:</strong> {selected.category.name} · <strong>Supports:</strong> {selected.supporters} / {selected.threshold}
             </p>

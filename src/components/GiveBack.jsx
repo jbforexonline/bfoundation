@@ -13,7 +13,7 @@ export default function GiveBack() {
         <div className="give-back__copy">
           <h3>Recognition That Gives Back</h3>
           <p>
-            Winners can choose to donate their prize. BFOUNDATION adds 500,000 RWF to
+            Winners can choose to donate their prize. BFOUNDATION adds 2,000,000 RWF to
             support charity projects that change lives.
           </p>
         </div>
@@ -21,17 +21,17 @@ export default function GiveBack() {
         <div className="give-back__math">
           <div className="give-back__figure">
             <p className="give-back__label">Winner Prize</p>
-            <p className="give-back__value">3,000,000 RWF</p>
+            <p className="give-back__value">4,000,000 RWF</p>
           </div>
           <Plus size={20} className="give-back__op" />
           <div className="give-back__figure">
             <p className="give-back__label">BFoundation Adds</p>
-            <p className="give-back__value">500,000 RWF</p>
+            <p className="give-back__value">2,000,000 RWF</p>
           </div>
           <Equal size={20} className="give-back__op" />
           <div className="give-back__figure">
             <p className="give-back__label">Total Impact</p>
-            <p className="give-back__value give-back__value--total">3,500,000 RWF</p>
+            <p className="give-back__value give-back__value--total">6,000,000 RWF</p>
           </div>
         </div>
 

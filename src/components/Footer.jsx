@@ -7,7 +7,7 @@ import './Footer.scss';
 const QUICK_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'About Us', to: '/about' },
-  { label: 'Categories', to: '/categories' },
+  { label: 'Awards', to: '/categories' },
   { label: 'Contestants', to: '/contestants' },
   { label: 'Sponsors', to: '/sponsors' },
   { label: 'Events', to: '/events' },
@@ -16,6 +16,7 @@ const QUICK_LINKS = [
 ];
 const RESOURCES = [
   { label: 'How to Vote', to: '/how-to-vote' },
+  { label: 'FAQ', to: '/faq' },
   { label: 'Community Nominations', to: '/community-nominations' },
   { label: 'Hall of Fame', to: '/hall-of-fame' },
   { label: 'Nominate Someone', to: '/nominate' },
@@ -74,7 +75,7 @@ export default function Footer() {
       <div className="footer__inner">
         <div className="footer__brand">
           <div className="footer__logo-row">
-            <span className="footer__logo" aria-hidden="true">B</span>
+            <img className="footer__logo" src="/logo-64.png" srcSet="/logo-64.png 1x, /logo-256.png 4x" width="40" height="40" alt="BFOUNDATION.RW logo" />
             <div>
               <p className="footer__brand-name">BFOUNDATION.RW</p>
               <p className="footer__brand-tag">

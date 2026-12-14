@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { DASHBOARD_PATHS, useAuth } from '../auth/AuthContext';
 import { Search, ChevronDown } from 'lucide-react';
@@ -6,12 +7,9 @@ import './Header.scss';
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Contestants', to: '/contestants' },
-  { label: 'Awards', to: '/categories' },
   { label: 'Ultimate Fan Challenge', to: '/#fan-challenge', badge: 'NEW' },
-  { label: 'Hall of Fame', to: '/hall-of-fame' },
-  { label: 'Nominatee...', to: '/nominate' },
+  { label: 'Nominate', to: '/nominate' },
   { label: 'Vote', to: '/vote' },
-  { label: 'How to Vote', to: '/how-to-vote' },
   { label: 'Contact Us', to: '/contact' },
 ];
 
@@ -19,12 +17,15 @@ export default function Header({ onLoginClick, onSignUpClick }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const inputRef = useRef(null);
 
   return (
     <header className="header">
       <div className="header__inner">
         <Link className="header__brand" to="/">
-          <span className="header__logo" aria-hidden="true">B</span>
+          <img className="header__logo" src="/logo-64.png" srcSet="/logo-64.png 1x, /logo-256.png 4x" width="44" height="44" alt="BFOUNDATION.RW logo" />
           <span className="header__brand-text">
             <span className="header__brand-name">BFOUNDATION.RW</span>
             <span className="header__brand-tag">
@@ -34,10 +35,43 @@ export default function Header({ onLoginClick, onSignUpClick }) {
           </span>
         </Link>
 
-        <div className="header__search">
-          <input type="text" placeholder="Search items, collections, and more..." />
-          <Search size={18} strokeWidth={2} />
-        </div>
+        {/* Only the search icon shows; clicking it expands the field. */}
+        <form
+          className={`header__search ${searchOpen ? 'is-open' : ''}`}
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = query.trim();
+            if (q) navigate(`/contestants?q=${encodeURIComponent(q)}`);
+            setSearchOpen(false);
+            setQuery('');
+          }}
+        >
+          <button
+            type="button"
+            className="header__search-toggle"
+            aria-label={searchOpen ? 'Close search' : 'Open search'}
+            aria-expanded={searchOpen}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              if (!searchOpen) setTimeout(() => inputRef.current?.focus(), 0);
+            }}
+          >
+            <Search size={18} strokeWidth={2} />
+          </button>
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Search contestants…"
+            aria-label="Search contestants"
+            tabIndex={searchOpen ? 0 : -1}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setSearchOpen(false)}
+            onBlur={() => !query.trim() && setSearchOpen(false)}
+          />
+        </form>
 
         <nav className="header__nav" aria-label="Primary">
           <ul>
@@ -57,11 +91,6 @@ export default function Header({ onLoginClick, onSignUpClick }) {
         </nav>
 
         <div className="header__actions">
-          <button className="header__country" type="button">
-            <span className="header__flag" aria-hidden="true">🇷🇼</span>
-            RWANDA
-            <ChevronDown size={14} />
-          </button>
           {user ? (
             <>
               <button className="header__login" type="button" onClick={() => logout().then(() => navigate('/'))}>
