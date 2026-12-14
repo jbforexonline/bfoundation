@@ -2,8 +2,36 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Link2, Trophy, Vote } from 'lucide-react';
 import SocialLinks from './SocialLinks';
+import useApi from '../../hooks/useApi';
 import RespondButtons from './RespondButtons';
 import './PersonProfile.scss';
+
+// Verified people who accepted, with the photo they sent.
+function Supporter({ s }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <li className="person__supporter">
+      {broken ? <span>{initials(s.name)}</span> : <img src={s.photoUrl} alt={s.name} loading="lazy" onError={() => setBroken(true)} />}
+      <small>{s.name}</small>
+    </li>
+  );
+}
+
+function Supporters({ endpoint }) {
+  const { data } = useApi(endpoint);
+  const list = data?.supporters ?? [];
+  if (!list.length) return null;
+  return (
+    <section className="person__panel person__panel--wide">
+      <h2>Verified supporters ({list.length})</h2>
+      <ul className="person__supporters">
+        {list.map((s) => (
+          <Supporter key={s.id} s={s} />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function initials(name = '') {
   return name.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
@@ -11,7 +39,7 @@ function initials(name = '') {
 
 // Full single page for one person (a contestant or an Ultimate Fan Challenge entry):
 // big portrait, details, and the Accept / Reject request.
-export default function PersonProfile({ backTo, backLabel, name, realName, photo, tags = [], bio, socials, video, voteTo, respondTarget, respondEndpoint }) {
+export default function PersonProfile({ backTo, backLabel, name, realName, photo, tags = [], bio, socials, video, voteTo, respondTarget, respondEndpoint, supportersEndpoint }) {
   const [broken, setBroken] = useState(false);
   const [copied, setCopied] = useState(false);
   const showPhoto = photo && !broken;
@@ -80,6 +108,8 @@ export default function PersonProfile({ backTo, backLabel, name, realName, photo
           </p>
           <RespondButtons contestant={respondTarget} endpoint={respondEndpoint} />
         </section>
+
+        {supportersEndpoint && <Supporters endpoint={supportersEndpoint} />}
       </div>
     </article>
   );

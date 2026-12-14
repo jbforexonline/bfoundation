@@ -89,11 +89,6 @@
       flex-basis: 100%;
     }
 
-    @media (max-width: 600px) {
-      > li {
-        flex-basis: 100%;
-      }
-    }
   }
 
   &__arrow {
@@ -309,21 +304,49 @@
       padding: 24px 14px;
     }
 
+    // still two people side by side on a phone
     &__matchup {
-      gap: 12px;
+      gap: 10px;
+
+      > li {
+        flex-basis: calc((100% - 10px) / 2);
+      }
+
+      > li:only-child {
+        flex-basis: 100%;
+      }
     }
 
     &__team {
-      padding: 40px 10px 16px;
+      padding: 22px 8px 14px;
+      gap: 6px;
+    }
+
+    &__name {
+      font-size: 0.85rem;
+    }
+
+    &__category {
+      font-size: 0.7rem;
+    }
+
+    &__arrow {
+      width: 28px;
+      height: 28px;
+
+      &--prev { left: -6px; }
+      &--next { right: -6px; }
     }
 
     &__crest {
-      width: 88px;
-      height: 88px;
+      width: 84px;
+      height: 84px;
+      font-size: 1.3rem;
     }
 
     &__vote {
-      padding: 10px 14px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
     }
   }
 }
