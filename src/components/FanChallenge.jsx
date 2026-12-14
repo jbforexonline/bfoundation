@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Crown, ThumbsUp } from 'lucide-react';
 import CountdownTimer from './CountdownTimer';
+import PayVoteModal from './PayVoteModal';
+import { usePaymentConfig } from '../api/payments';
 import useApi from '../hooks/useApi';
 import { formatDateTime } from '../api/client';
 import './FanChallenge.scss';
@@ -13,7 +15,7 @@ function initials(name = '') {
 const REFRESH_MS = 30000;
 const SLIDE_MS = 7000;
 
-function Competitor({ contestant: c, state, won, showVotes }) {
+function Competitor({ contestant: c, state, won, showVotes, onVote }) {
   const highlighted = won || (state === 'LIVE' && c.leading);
   const page = c.contestantId ? `/contestants/${c.contestantId}` : `/fan-challenge/${c.id}`;
   const [broken, setBroken] = useState(false); // the photo URL can 404 (file lost on the server)
@@ -40,10 +42,10 @@ function Competitor({ contestant: c, state, won, showVotes }) {
           <Crown size={13} /> {won ? 'Winner' : 'Leading'}
         </span>
       )}
-      {state === 'LIVE' && c.contestantId && (
-        <Link to={`/vote?contestant=${c.contestantId}`} className="btn btn--gold fan-challenge__vote">
+      {state === 'LIVE' && (
+        <button type="button" className="btn btn--gold fan-challenge__vote" onClick={() => onVote({ id: c.id, name: c.name, isEntry: !c.contestantId })}>
           <ThumbsUp size={15} /> Vote
-        </Link>
+        </button>
       )}
     </li>
   );
@@ -89,17 +91,20 @@ function headline(c) {
   if (c.state === 'SCHEDULED') return `Starts ${formatDateTime(c.startsAt)}`;
   if (c.state === 'LIVE') return c.endsAt ? 'Voting ends in' : 'Voting is open';
   if (!c.winners.length) return c.hasVotes ? 'The battle ended with no votes' : 'The battle has ended';
-  return c.winners.length > 1 ? `It’s a draw: ${c.winners.join(' and ')}` : `${c.winners[0]} won the battle!`;
+  return c.winners.length > 1 ? `Itâ€™s a draw: ${c.winners.join(' and ')}` : `${c.winners[0]} won the battle!`;
 }
 
 // Ultimate Fan Challenge: one slide per battle (photos and names added by the admin in
-// Admin Dashboard → Fan Challenge). Slides change by themselves, or with the arrows and dots.
+// Admin Dashboard â†’ Fan Challenge). Slides change by themselves, or with the arrows and dots.
 export default function FanChallenge() {
   const { data, reload } = useApi('/fan-challenges');
   const challenges = data?.challenges ?? [];
   const live = challenges.some((c) => c.state === 'LIVE');
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [paying, setPaying] = useState(null); // person someone is paying votes for
+  const [thanks, setThanks] = useState('');
+  const payConfig = usePaymentConfig();
   const count = challenges.length;
   const current = Math.min(index, Math.max(count - 1, 0));
 
@@ -110,10 +115,10 @@ export default function FanChallenge() {
   }, [live, reload]);
 
   useEffect(() => {
-    if (count < 2 || paused) return undefined;
+    if (count < 2 || paused || paying) return undefined;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), SLIDE_MS);
     return () => clearInterval(timer);
-  }, [count, paused]);
+  }, [count, paused, paying]);
 
   if (!count) return null;
 
@@ -163,9 +168,12 @@ export default function FanChallenge() {
               state={c.state}
               showVotes={c.hasVotes}
               won={c.state === 'ENDED' && contestant.leading}
+              onVote={setPaying}
             />
           ))}
         </Track>
+
+        {thanks && <p className="fan-challenge__thanks" role="status">{thanks}</p>}
 
         {count > 1 && (
           <div className="fan-challenge__nav">
@@ -190,6 +198,17 @@ export default function FanChallenge() {
           </div>
         )}
       </div>
+      {paying && (
+        <PayVoteModal
+          contestant={paying}
+          testMode={payConfig?.mode === 'test'}
+          onClose={() => setPaying(null)}
+          onPaid={(p) => {
+            setThanks(`${p.votes} vote${p.votes === 1 ? '' : 's'} added for ${paying.name}. Thank you!`);
+            reload();
+          }}
+        />
+      )}
     </section>
   );
 }

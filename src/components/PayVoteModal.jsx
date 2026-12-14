@@ -85,7 +85,7 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
       const d = await api('/votes/pay', {
         method: 'POST',
         body: {
-          contestantId: contestant.id,
+          ...(contestant.isEntry ? { entryId: contestant.id } : { contestantId: contestant.id }),
           votes: quote.votes,
           phone,
           voterName: voterName.trim(),

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import { Plus, Crown, Gift, Pencil, Trash2, Eye, EyeOff, CalendarDays, FileText, Flag, Camera, User } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
@@ -97,14 +97,14 @@ function DraftEntries({ drafts, onChange }) {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <strong style={{ fontSize: '0.9rem' }}>
-        The 2 people in the battle ({drafts.length}/{MAX_ENTRIES}) — name, information and photo
+        The 2 people in the battle ({drafts.length}/{MAX_ENTRIES}) â€” name, information and photo
       </strong>
       {drafts.map((d, i) => (
         <div key={d.url} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={d.url} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
           <span style={{ flex: 1 }}>
             {d.name}
-            {d.subtitle && <span style={{ color: '#a8a49b' }}> · {d.subtitle}</span>}
+            {d.subtitle && <span style={{ color: '#a8a49b' }}> Â· {d.subtitle}</span>}
           </span>
           <button type="button" className="btn btn--outline" style={small} onClick={() => onChange(drafts.filter((_, j) => j !== i))} aria-label={`Remove ${d.name}`}>
             <Trash2 size={13} />
@@ -118,14 +118,14 @@ function DraftEntries({ drafts, onChange }) {
               <input id="fc-draft-name" type="text" placeholder="e.g. Jean Claude" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field id="fc-draft-sub" label="Information (shown under the name)" icon={FileText}>
-              <input id="fc-draft-sub" type="text" placeholder="e.g. Musician · Kigali" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+              <input id="fc-draft-sub" type="text" placeholder="e.g. Musician Â· Kigali" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
             </Field>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {photo && <img src={photo} alt="" style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} />}
             <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choosePhoto} />
             <button type="button" className="btn btn--outline" style={small} disabled={uploading} onClick={() => picker.current?.click()}>
-              <Camera size={14} /> {uploading ? 'Uploading…' : photo ? 'Change photo' : 'Upload photo'}
+              <Camera size={14} /> {uploading ? 'Uploadingâ€¦' : photo ? 'Change photo' : 'Upload photo'}
             </button>
             <button type="button" className="btn btn--gold" style={small} onClick={add}>
               <Plus size={14} /> Add person
@@ -244,7 +244,7 @@ function EntriesEditor({ challenge, onChanged }) {
           <Thumb entry={c} />
           <span style={{ flex: 1, minWidth: 0 }}>
             {c.name}
-            {c.category && <span style={{ color: '#a8a49b' }}> · {c.category}</span>}
+            {c.category && <span style={{ color: '#a8a49b' }}> Â· {c.category}</span>}
           </span>
           {!c.contestantId && (
             <>
@@ -286,17 +286,17 @@ function EntriesEditor({ challenge, onChanged }) {
               <input id="fc-entry-name" type="text" placeholder="e.g. Jean Claude" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field id="fc-entry-sub" label="Information (shown under the name)" icon={FileText}>
-              <input id="fc-entry-sub" type="text" placeholder="e.g. Musician · Kigali" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+              <input id="fc-entry-sub" type="text" placeholder="e.g. Musician Â· Kigali" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
             </Field>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {preview && <img src={preview} alt="" style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} />}
             <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />
             <button type="button" className="btn btn--outline" style={small} onClick={() => picker.current?.click()}>
-              <Camera size={14} /> {uploading ? 'Uploading…' : preview ? 'Change photo' : 'Upload photo'}
+              <Camera size={14} /> {uploading ? 'Uploadingâ€¦' : preview ? 'Change photo' : 'Upload photo'}
             </button>
             <button type="button" className="btn btn--gold" style={small} disabled={busy || uploading} onClick={add}>
-              <Plus size={14} /> {busy ? 'Adding…' : 'Add to battle'}
+              <Plus size={14} /> {busy ? 'Addingâ€¦' : 'Add to battle'}
             </button>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function AdminFanChallengePage() {
       render: ({ raw }) => (
         <span>
           {raw.title}
-          {raw.ribbon && <span style={{ color: '#a8a49b' }}> · {raw.ribbon}</span>}
+          {raw.ribbon && <span style={{ color: '#a8a49b' }}> Â· {raw.ribbon}</span>}
         </span>
       ),
     },
@@ -417,7 +417,7 @@ export default function AdminFanChallengePage() {
                   <Thumb entry={c} size={26} />
                   <span>
                     {c.name}
-                    {raw.hasVotes && c.contestantId && (
+                    {raw.hasVotes && (
                       <>
                         : <strong>{c.votes.toLocaleString()}</strong> ({c.percent}%)
                       </>
@@ -425,13 +425,13 @@ export default function AdminFanChallengePage() {
                   </span>
                 </div>
               ))
-          : '—',
+          : 'â€”',
     },
-    { key: 'prize', label: 'Prize', render: ({ raw }) => raw.prize ?? '—' },
+    { key: 'prize', label: 'Prize', render: ({ raw }) => raw.prize ?? 'â€”' },
     {
       key: 'dates',
       label: 'Dates',
-      render: ({ raw }) => `${raw.startsAt ? formatDateTime(raw.startsAt) : 'Now'} – ${raw.endsAt ? formatDateTime(raw.endsAt) : 'no end'}`,
+      render: ({ raw }) => `${raw.startsAt ? formatDateTime(raw.startsAt) : 'Now'} â€“ ${raw.endsAt ? formatDateTime(raw.endsAt) : 'no end'}`,
     },
     {
       key: 'state',
@@ -457,7 +457,7 @@ export default function AdminFanChallengePage() {
               type="button"
               className="btn btn--outline"
               style={small}
-              onClick={() => window.confirm(`End “${raw.title}” now?`) && patch(raw, { endsAt: new Date().toISOString() })}
+              onClick={() => window.confirm(`End â€œ${raw.title}â€ now?`) && patch(raw, { endsAt: new Date().toISOString() })}
             >
               <Flag size={14} /> End now
             </button>
@@ -476,7 +476,7 @@ export default function AdminFanChallengePage() {
             style={small}
             aria-label="Delete"
             title="Delete"
-            onClick={() => window.confirm(`Delete “${raw.title}”?`) && run(() => api(`/admin/fan-challenges/${raw.id}`, { method: 'DELETE' }))}
+            onClick={() => window.confirm(`Delete â€œ${raw.title}â€?`) && run(() => api(`/admin/fan-challenges/${raw.id}`, { method: 'DELETE' }))}
           >
             <Trash2 size={14} />
           </button>
@@ -506,7 +506,7 @@ export default function AdminFanChallengePage() {
 
       <DataTable
         searchable={false}
-        emptyLabel={loading ? 'Loading…' : 'No battles yet.'}
+        emptyLabel={loading ? 'Loadingâ€¦' : 'No battles yet.'}
         columns={columns}
         rows={challenges.map((c) => ({ id: c.id, raw: c }))}
       />
@@ -545,7 +545,7 @@ export default function AdminFanChallengePage() {
           {!editedChallenge && <DraftEntries drafts={drafts} onChange={setDrafts} />}
 
           <button type="submit" className="btn btn--gold auth-form__submit" disabled={saving}>
-            {saving ? 'Saving…' : editedChallenge ? 'Save' : 'Create battle'}
+            {saving ? 'Savingâ€¦' : editedChallenge ? 'Save' : 'Create battle'}
           </button>
         </form>
 
