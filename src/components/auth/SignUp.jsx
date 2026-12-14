@@ -203,7 +203,7 @@ export default function SignUp({ onSwitchMode, onClose, onSignedUp, onLoggedIn }
 
         <label className="auth-form__checkbox">
           <input type="checkbox" checked={form.agree} onChange={update('agree')} />
-          I agree to the <a href="#terms">Terms &amp; Conditions</a> and <a href="#privacy">Privacy Policy</a>
+          I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
         </label>
         {errors.agree && <span className="auth-form__error">{errors.agree}</span>}
 

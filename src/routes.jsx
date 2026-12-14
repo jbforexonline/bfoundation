@@ -6,6 +6,8 @@ import NominatePage from './pages/NominatePage';
 import VotePage from './pages/VotePage';
 import HowToVotePage from './pages/HowToVotePage';
 import FaqPage from './pages/FaqPage';
+import { TermsPage, PrivacyPage } from './pages/LegalPages';
+import VotingLevelsPage from './pages/VotingLevelsPage';
 import ContactPage from './pages/ContactPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ContestantsPage from './pages/ContestantsPage';
@@ -101,6 +103,8 @@ const routes = [
       { path: 'vote', element: <VotePage /> },
       { path: 'how-to-vote', element: <HowToVotePage /> },
       { path: 'faq', element: <FaqPage /> },
+      { path: 'terms', element: <TermsPage /> },
+      { path: 'privacy', element: <PrivacyPage /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'receipt/:id', element: <ReceiptPage /> },
@@ -129,6 +133,7 @@ const routes = [
       { path: 'event-tickets', element: <FanEventTicketsPage /> },
       { path: 'nominations', element: <FanNominationsPage /> },
       { path: 'password', element: <PasswordPage /> },
+      { path: 'levels', element: <VotingLevelsPage /> },
     ],
   },
 
@@ -187,6 +192,7 @@ const routes = [
       { path: 'notifications', element: <ContestantNotificationsPage /> },
       { path: 'messages', element: <ContestantMessagesPage /> },
       { path: 'password', element: <PasswordPage /> },
+      { path: 'levels', element: <VotingLevelsPage /> },
     ],
   },
 ];
