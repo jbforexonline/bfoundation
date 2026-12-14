@@ -9,9 +9,7 @@ import { usePaymentConfig } from '../../api/payments';
 import './PersonProfile.scss';
 
 // Where this person stands in the Ultimate Fan Challenge: share of the votes and a Vote button while it is open.
-function Progress({ standing, name, voteTarget, onPaid }) {
-  const [paying, setPaying] = useState(false);
-  const payConfig = usePaymentConfig();
+function Progress({ standing, name, onVote }) {
   const live = standing.state === 'LIVE';
   const status = standing.state === 'ENDED' ? (standing.leading ? 'Winner' : 'Battle ended') : standing.state === 'SCHEDULED' ? 'Not started yet' : standing.leading ? 'Leading' : 'In the battle';
   return (
@@ -32,20 +30,9 @@ function Progress({ standing, name, voteTarget, onPaid }) {
         </div>
       ))}
       {live && (
-        <button type="button" className="btn btn--gold" onClick={() => setPaying(true)}>
+        <button type="button" className="btn btn--gold" onClick={onVote}>
           <Vote size={16} /> Vote for {name}
         </button>
-      )}
-      {paying && (
-        <PayVoteModal
-          contestant={voteTarget}
-          testMode={payConfig?.mode === 'test'}
-          onClose={() => setPaying(false)}
-          onPaid={() => {
-            setPaying(false);
-            onPaid?.();
-          }}
-        />
       )}
     </section>
   );
@@ -87,6 +74,10 @@ function initials(name = '') {
 export default function PersonProfile({ backTo, backLabel, name, realName, photo, tags = [], bio, socials, video, voteTo, respondTarget, respondEndpoint, supportersEndpoint, standing, voteTarget, onVoted }) {
   const [broken, setBroken] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const payConfig = usePaymentConfig();
+  // a person with no vote link (Ultimate Fan Challenge) is voted for in a payment window; hidden only once voting is closed
+  const canVote = Boolean(voteTarget) && !voteTo && (!standing || standing.votable);
   const showPhoto = photo && !broken;
 
   const copyLink = async () => {
@@ -126,6 +117,11 @@ export default function PersonProfile({ backTo, backLabel, name, realName, photo
                     <Vote size={16} /> Vote Now
                   </Link>
                 )}
+                {canVote && (
+                  <button type="button" className="btn btn--gold" onClick={() => setPaying(true)}>
+                    <Vote size={16} /> Vote Now
+                  </button>
+                )}
                 <button type="button" className="btn btn--outline" onClick={copyLink}>
                   {copied ? <Check size={16} /> : <Link2 size={16} />} {copied ? 'Link copied' : 'Copy page link'}
                 </button>
@@ -136,7 +132,7 @@ export default function PersonProfile({ backTo, backLabel, name, realName, photo
       </header>
 
       <div className="person__body">
-        {standing && voteTarget && <Progress standing={standing} name={name} voteTarget={voteTarget} onPaid={onVoted} />}
+        {standing && voteTarget && <Progress standing={standing} name={name} onVote={() => setPaying(true)} />}
 
         <section className="person__panel">
           <h2>About</h2>
@@ -158,6 +154,17 @@ export default function PersonProfile({ backTo, backLabel, name, realName, photo
 
         {supportersEndpoint && <Supporters endpoint={supportersEndpoint} />}
       </div>
+      {paying && voteTarget && (
+        <PayVoteModal
+          contestant={voteTarget}
+          testMode={payConfig?.mode === 'test'}
+          onClose={() => setPaying(false)}
+          onPaid={() => {
+            setPaying(false);
+            onVoted?.();
+          }}
+        />
+      )}
     </article>
   );
 }
