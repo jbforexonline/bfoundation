@@ -15,7 +15,7 @@ function initials(name = '') {
 const REFRESH_MS = 30000;
 const SLIDE_MS = 7000;
 
-function Competitor({ contestant: c, state, won, showVotes, onVote }) {
+function Competitor({ contestant: c, state, won, onVote }) {
   const highlighted = won || (state === 'LIVE' && c.leading);
   const page = c.contestantId ? `/contestants/${c.contestantId}` : `/fan-challenge/${c.id}`;
   const [broken, setBroken] = useState(false); // the photo URL can 404 (file lost on the server)
@@ -29,12 +29,12 @@ function Competitor({ contestant: c, state, won, showVotes, onVote }) {
         <p className="fan-challenge__name">{c.name}</p>
       </Link>
       {c.category && <p className="fan-challenge__category">{c.category}</p>}
-      {showVotes && state !== 'SCHEDULED' && (
+      {state !== 'SCHEDULED' && (
         <>
-          <div className="fan-challenge__bar">
-            <span style={{ width: `${c.percent}%` }} />
+          <div className="fan-challenge__bar" role="progressbar" aria-valuenow={c.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${c.percent ?? 0}%` }} />
           </div>
-          <p className="fan-challenge__percent">{c.percent}%</p>
+          <p className="fan-challenge__percent">{c.percent ?? 0}%</p>
         </>
       )}
       {highlighted && (
@@ -54,6 +54,18 @@ function Competitor({ contestant: c, state, won, showVotes, onVote }) {
 // The competitors slide sideways by themselves (and with the arrows), one card at a time, then loop.
 function Track({ children, paused }) {
   const ref = useRef(null);
+  const [scrollable, setScrollable] = useState(false);
+
+  // two cards fill the row, so the arrows only appear when more people do not fit
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const check = () => setScrollable(el.scrollWidth > el.clientWidth + 4);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [children]);
 
   const slide = (dir) => {
     const el = ref.current;
@@ -67,22 +79,26 @@ function Track({ children, paused }) {
   };
 
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused || !scrollable) return undefined;
     const timer = setInterval(() => slide(1), 3500);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, scrollable]);
 
   return (
     <div className="fan-challenge__track-wrap">
-      <button type="button" className="fan-challenge__arrow fan-challenge__arrow--prev" aria-label="Previous competitor" onClick={() => slide(-1)}>
-        <ChevronLeft size={20} />
-      </button>
+      {scrollable && (
+        <button type="button" className="fan-challenge__arrow fan-challenge__arrow--prev" aria-label="Previous competitor" onClick={() => slide(-1)}>
+          <ChevronLeft size={20} />
+        </button>
+      )}
       <ul className="fan-challenge__matchup" ref={ref}>
         {children}
       </ul>
-      <button type="button" className="fan-challenge__arrow fan-challenge__arrow--next" aria-label="Next competitor" onClick={() => slide(1)}>
-        <ChevronRight size={20} />
-      </button>
+      {scrollable && (
+        <button type="button" className="fan-challenge__arrow fan-challenge__arrow--next" aria-label="Next competitor" onClick={() => slide(1)}>
+          <ChevronRight size={20} />
+        </button>
+      )}
     </div>
   );
 }
@@ -166,7 +182,6 @@ export default function FanChallenge() {
               key={contestant.id}
               contestant={contestant}
               state={c.state}
-              showVotes={c.hasVotes}
               won={c.state === 'ENDED' && contestant.leading}
               onVote={setPaying}
             />
