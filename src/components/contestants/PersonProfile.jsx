@@ -4,7 +4,52 @@ import { ArrowLeft, Check, Link2, Trophy, Vote } from 'lucide-react';
 import SocialLinks from './SocialLinks';
 import useApi from '../../hooks/useApi';
 import RespondButtons from './RespondButtons';
+import PayVoteModal from '../PayVoteModal';
+import { usePaymentConfig } from '../../api/payments';
 import './PersonProfile.scss';
+
+// Where this person stands in the Ultimate Fan Challenge: share of the votes and a Vote button while it is open.
+function Progress({ standing, name, voteTarget, onPaid }) {
+  const [paying, setPaying] = useState(false);
+  const payConfig = usePaymentConfig();
+  const live = standing.state === 'LIVE';
+  const status = standing.state === 'ENDED' ? (standing.leading ? 'Winner' : 'Battle ended') : standing.state === 'SCHEDULED' ? 'Not started yet' : standing.leading ? 'Leading' : 'In the battle';
+  return (
+    <section className="person__panel person__panel--wide person__progress">
+      <h2>{standing.challenge} — votes</h2>
+      <div className="person__progress-row">
+        <strong>{name}</strong>
+        <span>{status}</span>
+      </div>
+      <div className="person__bar" role="progressbar" aria-valuenow={standing.percent} aria-valuemin={0} aria-valuemax={100}>
+        <span style={{ width: `${standing.percent}%` }} />
+      </div>
+      <p className="person__progress-percent">{standing.percent}% of the votes</p>
+      {standing.rivals.map((r) => (
+        <div key={r.id} className="person__rival">
+          <span>{r.name}</span>
+          <span>{r.percent}%</span>
+        </div>
+      ))}
+      {live && (
+        <button type="button" className="btn btn--gold" onClick={() => setPaying(true)}>
+          <Vote size={16} /> Vote for {name}
+        </button>
+      )}
+      {paying && (
+        <PayVoteModal
+          contestant={voteTarget}
+          testMode={payConfig?.mode === 'test'}
+          onClose={() => setPaying(false)}
+          onPaid={() => {
+            setPaying(false);
+            onPaid?.();
+          }}
+        />
+      )}
+    </section>
+  );
+}
 
 // Verified people who accepted, with the photo they sent.
 function Supporter({ s }) {
@@ -39,7 +84,7 @@ function initials(name = '') {
 
 // Full single page for one person (a contestant or an Ultimate Fan Challenge entry):
 // big portrait, details, and the Accept / Reject request.
-export default function PersonProfile({ backTo, backLabel, name, realName, photo, tags = [], bio, socials, video, voteTo, respondTarget, respondEndpoint, supportersEndpoint }) {
+export default function PersonProfile({ backTo, backLabel, name, realName, photo, tags = [], bio, socials, video, voteTo, respondTarget, respondEndpoint, supportersEndpoint, standing, voteTarget, onVoted }) {
   const [broken, setBroken] = useState(false);
   const [copied, setCopied] = useState(false);
   const showPhoto = photo && !broken;
@@ -91,6 +136,8 @@ export default function PersonProfile({ backTo, backLabel, name, realName, photo
       </header>
 
       <div className="person__body">
+        {standing && voteTarget && <Progress standing={standing} name={name} voteTarget={voteTarget} onPaid={onVoted} />}
+
         <section className="person__panel">
           <h2>About</h2>
           {bio ? <p className="person__bio">{bio}</p> : <p className="person__muted">No biography has been added yet.</p>}

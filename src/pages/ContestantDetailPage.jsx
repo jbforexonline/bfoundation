@@ -8,6 +8,9 @@ export default function ContestantDetailPage() {
   const { id } = useParams();
   const { data, error, loading } = useApi(`/contestants/${id}`);
   const c = data?.contestant;
+  // where they stand in the Ultimate Fan Challenge (only if they are in one)
+  const battle = useApi(c ? `/fan-challenge-entries/${c.id}` : null);
+  const standing = battle.data?.entry?.standing;
 
   if (!c) {
     return (
@@ -31,6 +34,9 @@ export default function ContestantDetailPage() {
       video={c.videoUrl}
       voteTo={`/vote?contestant=${c.id}`}
       respondTarget={c}
+      standing={standing}
+      voteTarget={{ id: c.id, name: c.displayName ?? c.name, isEntry: false }}
+      onVoted={battle.reload}
       supportersEndpoint={`/contestants/${c.id}/supporters`}
     />
   );

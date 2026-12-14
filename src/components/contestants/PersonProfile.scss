@@ -157,3 +157,42 @@
   }
   small { color: #a8a49b; font-size: 0.78rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+.person__progress {
+  display: grid;
+  gap: 0.6rem;
+}
+.person__progress-row,
+.person__rival {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #a8a49b;
+  font-size: 0.9rem;
+  strong {
+    color: #f4efe6;
+  }
+}
+.person__bar {
+  height: 12px;
+  border-radius: 999px;
+  background: #2a2620;
+  overflow: hidden;
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #f0a93a, #ffd27a);
+    transition: width 0.6s ease;
+  }
+}
+.person__progress-percent {
+  margin: 0;
+  color: #f0a93a;
+  font-weight: 700;
+}
+.person__progress .btn {
+  justify-self: start;
+  margin-top: 0.4rem;
+}
+
