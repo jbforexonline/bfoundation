@@ -13,11 +13,6 @@ export default function HallOfFame() {
 
   return (
     <div className="hall-of-fame">
-      <div className="hall-of-fame__title">
-        <span className="hall-of-fame__badge" aria-hidden="true">🏆</span>
-        <h3>Hall of Fame</h3>
-      </div>
-
       <div className="hall-of-fame__podium">
         {podium.map((winner) => {
           const first = winner === byRank[0];

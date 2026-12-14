@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Coins, Gift, Receipt, ThumbsUp } from 'lucide-react';
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Gift, Receipt, ThumbsUp } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import PayVoteModal from '../components/PayVoteModal';
 import Notice from '../components/ui/Notice';
@@ -23,19 +23,17 @@ const viaLink = (id) => {
   }
 };
 
-// Free vote: one per category per person (fan account with a verified email).
+// Every vote is paid (any number of votes, no account needed).
 // /vote?contestant=<id> is the contestant's shareable voting link: it opens their category,
 // highlights them and records the click. Fans can also spend bonus votes (from referrals).
 export default function VotePage() {
   const { user } = useAuth();
-  const { openAuth } = useOutletContext() ?? {};
   const [params] = useSearchParams();
   const { data: catData } = useApi('/categories');
   const categories = (catData?.categories ?? []).filter((c) => c.contestantCount > 0);
   const [activeCategory, setActiveCategory] = useState(params.get('category'));
   const active = categories.find((c) => c.slug === activeCategory) ?? categories[0];
   const { data, loading } = useApi(active ? '/contestants' : null, { category: active?.slug, limit: 100, sort: 'name' });
-  const [ballot, setBallot] = useState({}); // { [categorySlug]: contestantId }
   const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(null);
   const [paying, setPaying] = useState(null); // contestant someone is paying votes for
@@ -70,45 +68,14 @@ export default function VotePage() {
       .catch(() => {});
   }, [user]);
 
-  // Which categories this fan already used their free vote in.
-  useEffect(() => {
-    if (user?.role !== 'FAN') return;
-    api('/votes/free-status')
-      .then((d) =>
-        setBallot(Object.fromEntries(d.categories.filter((c) => c.votedFor).map((c) => [c.category.slug, c.votedFor.id])))
-      )
-      .catch(() => {});
-  }, [user]);
-
-  const votedFor = active ? ballot[active.slug] : null;
-
-  const castVote = async (contestant) => {
+  // Every vote is paid: "Vote" opens the checkout (any number of votes; no account needed).
+  const startVote = (contestant) => {
     setNotice(null);
-    if (!user) {
-      setNotice({ tone: 'info', text: 'Log in with your fan account to vote.' });
-      openAuth?.('login');
+    if (user && user.role !== 'FAN') {
+      setNotice({ tone: 'info', text: 'Only fans and visitors can vote. Log out of this account to vote.' });
       return;
     }
-    if (user.role !== 'FAN') {
-      setNotice({ tone: 'info', text: 'Only fan accounts can vote.' });
-      return;
-    }
-    setSending(contestant.id);
-    try {
-      const d = await api('/votes/free', { method: 'POST', body: { contestantId: contestant.id, viaShareLink: viaLink(contestant.id) } });
-      setBallot((prev) => ({ ...prev, [active.slug]: contestant.id }));
-      setNotice({ tone: 'success', text: `Your vote for ${contestant.name} in ${active.name} has been recorded. Thank you!`, receipt: d.vote.id });
-    } catch (err) {
-      setNotice({
-        tone: 'error',
-        text:
-          err.code === 'EMAIL_NOT_VERIFIED'
-            ? 'Please verify your email address first (check your inbox for the link we sent when you signed up).'
-            : err.message,
-      });
-    } finally {
-      setSending(null);
-    }
+    setPaying(contestant);
   };
 
   const spendBonusVote = async (contestant) => {
@@ -132,7 +99,7 @@ export default function VotePage() {
       <PageHero
         eyebrow="Vote"
         title="Cast your vote"
-        description="Pick a category and support the nominee you believe deserves it. One free vote per category with a fan account, or pay with Mobile Money to vote without one."
+        description="Pick a category and support the nominee you believe deserves it. Choose any number of votes and pay with Mobile Money. No account needed, and your receipt is sent to your email."
       >
         <div className="vote-tabs" role="tablist" aria-label="Award category">
           {categories.map((cat) => (
@@ -171,24 +138,19 @@ export default function VotePage() {
               <Receipt size={16} /> Get receipt
             </Link>
           )}
-          {votedFor && !notice && (
-            <p className="vote-page__confirm" role="status">
-              <Check size={16} /> You already used your free vote in {active.name}. Thank you!
-            </p>
+          {payConfig && !payConfig.enabled && (
+            <Notice tone="info">Voting payments are not open right now. Please check back soon.</Notice>
           )}
           {!active && catData && <Notice tone="info">No contestants are open for votes yet.</Notice>}
           {active && loading && <p className="vote-page__votes">Loading contestants…</p>}
 
           <div className="vote-page__grid">
             {contestants.map((nominee) => {
-              const isVoted = votedFor === nominee.id;
-              const isDisabled = (Boolean(votedFor) && !isVoted) || sending === nominee.id;
-
               return (
                 <div
-                  className={`vote-page__card ${isVoted ? 'vote-page__card--voted' : ''}`}
+                  className="vote-page__card"
                   key={nominee.id}
-                  style={shared?.id === nominee.id && !isVoted ? { borderColor: '#f0a93a', boxShadow: '0 0 0 2px rgba(240,169,58,0.35)' } : undefined}
+                  style={shared?.id === nominee.id ? { borderColor: '#f0a93a', boxShadow: '0 0 0 2px rgba(240,169,58,0.35)' } : undefined}
                 >
                   <div className="vote-page__avatar" style={nominee.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
                     {nominee.profileImage ? (
@@ -202,30 +164,12 @@ export default function VotePage() {
                   <p className="vote-page__votes">{nominee.level.label}</p>
                   <button
                     type="button"
-                    className={`btn ${isVoted ? 'btn--gold' : 'btn--outline'} vote-page__btn`}
-                    onClick={() => castVote(nominee)}
-                    disabled={isDisabled || isVoted}
+                    className="btn btn--gold vote-page__btn"
+                    onClick={() => startVote(nominee)}
+                    disabled={!payConfig?.enabled}
                   >
-                    {isVoted ? (
-                      <>
-                        <Check size={16} /> Voted
-                      </>
-                    ) : (
-                      <>
-                        <ThumbsUp size={16} /> {sending === nominee.id ? 'Voting…' : 'Vote'}
-                      </>
-                    )}
+                    <ThumbsUp size={16} /> Vote
                   </button>
-                  {payConfig?.enabled && (!user || user.role === 'FAN') && (
-                    <button
-                      type="button"
-                      className="btn btn--gold vote-page__btn"
-                      style={{ marginTop: 8 }}
-                      onClick={() => setPaying(nominee)}
-                    >
-                      <Coins size={16} /> Pay &amp; vote
-                    </button>
-                  )}
                   {user?.role === 'FAN' && balance > 0 && (
                     <button
                       type="button"

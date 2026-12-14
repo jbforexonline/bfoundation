@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { User, Mail, Phone, Award, Link2, FileText } from 'lucide-react';
 import PageHero from '../components/PageHero';
 import Notice from '../components/ui/Notice';
+import PhotoField from '../components/ui/PhotoField';
 import useApi from '../hooks/useApi';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -19,6 +20,7 @@ const INITIAL_FORM = {
   phone: '',
   category: CATEGORIES[0],
   portfolio: '',
+  photo: '',
   pitch: '',
 };
 
@@ -132,8 +134,17 @@ export default function ApplicationPage() {
                 </div>
               </div>
 
+              <PhotoField
+                id="app-photo"
+                label="Your photo"
+                url={form.photo}
+                onChange={(photo) => setForm((prev) => ({ ...prev, photo }))}
+                error={errors.photo}
+                hint="This becomes your starting profile photo. JPG, PNG or WEBP, up to 5 MB."
+              />
+
               <div className="auth-form__field">
-                <label htmlFor="app-portfolio">Portfolio / social link (optional)</label>
+                <label htmlFor="app-portfolio">Link to your page, portfolio or social profile (optional)</label>
                 <div className="auth-form__input-wrap">
                   <Link2 size={16} />
                   <input id="app-portfolio" type="url" placeholder="https://" value={form.portfolio} onChange={update('portfolio')} />

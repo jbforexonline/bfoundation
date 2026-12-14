@@ -28,14 +28,8 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, $color-gold-bright, $color-gold-dark);
-    color: #1a1400;
-    font-family: $font-heading;
-    font-weight: 800;
-    font-size: 1.3rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    object-fit: cover;
+    display: block;
   }
 
   &__brand-text {
@@ -63,23 +57,31 @@
     }
   }
 
+  // Collapsed: just the search icon. Open: the field slides out next to it.
   &__search {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: $color-bg-panel;
-    border: 1px solid $color-border;
+    gap: 0;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: $radius-sm;
-    padding: 8px 14px;
-    flex: 1 1 260px;
-    max-width: 320px;
+    flex: 0 0 auto;
+    transition: background 0.2s ease, border-color 0.2s ease;
+
+    &.is-open {
+      background: $color-bg-panel;
+      border-color: $color-border;
+    }
 
     input {
       background: transparent;
       border: none;
       color: $color-text;
       font-size: 0.85rem;
-      width: 100%;
+      width: 0;
+      padding: 0;
+      opacity: 0;
+      transition: width 0.25s ease, padding 0.25s ease, opacity 0.2s ease;
 
       &::placeholder {
         color: $color-text-faint;
@@ -90,9 +92,28 @@
       }
     }
 
-    svg {
-      color: $color-text-faint;
-      flex-shrink: 0;
+    &.is-open input {
+      width: 240px;
+      max-width: 40vw;
+      padding: 0 12px 0 0;
+      opacity: 1;
+    }
+  }
+
+  &__search-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: transparent;
+    border: none;
+    border-radius: $radius-sm;
+    color: $color-text-muted;
+    cursor: pointer;
+
+    &:hover {
+      color: $color-gold;
     }
   }
 
@@ -175,12 +196,6 @@
   }
 
   @media (max-width: $bp-lg) {
-    &__search {
-      order: 3;
-      max-width: none;
-      flex-basis: 100%;
-    }
-
     &__nav {
       order: 4;
       flex-basis: 100%;

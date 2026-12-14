@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { User, Mail, Phone, Lock, Eye, EyeOff, Globe, Chrome, Facebook } from 'lucide-react';
+import { User, Mail, Phone, Lock, Eye, EyeOff, Facebook } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import Notice from '../ui/Notice';
+import GoogleButton from './GoogleButton';
 import './AuthForm.scss';
 
-const COUNTRIES = ['Rwanda', 'Burundi', 'Uganda', 'Kenya', 'Tanzania'];
+import CountrySelect from './CountrySelect';
 
 const INITIAL_FORM = {
   fullName: '',
@@ -16,7 +17,7 @@ const INITIAL_FORM = {
   agree: false,
 };
 
-export default function SignUp({ onSwitchMode, onClose, onSignedUp }) {
+export default function SignUp({ onSwitchMode, onClose, onSignedUp, onLoggedIn }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -144,14 +145,7 @@ export default function SignUp({ onSwitchMode, onClose, onSignedUp }) {
 
           <div className="auth-form__field">
             <label htmlFor="signup-country">Country</label>
-            <div className="auth-form__input-wrap auth-form__input-wrap--select">
-              <Globe size={16} />
-              <select id="signup-country" value={form.country} onChange={update('country')}>
-                {COUNTRIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+            <CountrySelect id="signup-country" value={form.country} onChange={(country) => setForm((prev) => ({ ...prev, country }))} />
           </div>
         </div>
 
@@ -209,7 +203,7 @@ export default function SignUp({ onSwitchMode, onClose, onSignedUp }) {
 
         <label className="auth-form__checkbox">
           <input type="checkbox" checked={form.agree} onChange={update('agree')} />
-          I agree to the <a href="#terms">Terms &amp; Conditions</a> and <a href="#privacy">Privacy Policy</a>
+          I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
         </label>
         {errors.agree && <span className="auth-form__error">{errors.agree}</span>}
 
@@ -220,10 +214,17 @@ export default function SignUp({ onSwitchMode, onClose, onSignedUp }) {
         <div className="auth-form__divider">or continue with</div>
 
         <div className="auth-form__social-row">
-          <button type="button" className="auth-form__social-btn">
-            <Chrome size={16} />
-            Google
-          </button>
+          {/* Creates the account with the country chosen above; Google already confirmed the email. */}
+          <GoogleButton
+            role="fan"
+            country={form.country}
+            onSuccess={(user) => {
+              setApiError('');
+              setSubmitted(true);
+              setTimeout(() => onLoggedIn?.(user), 700);
+            }}
+            onError={setApiError}
+          />
           <button type="button" className="auth-form__social-btn">
             <Facebook size={16} />
             Facebook

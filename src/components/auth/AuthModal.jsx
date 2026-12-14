@@ -110,6 +110,7 @@ export default function AuthModal({ isOpen, mode, onClose, onSwitchMode }) {
             <SignUp
               onSwitchMode={() => onSwitchMode('login')}
               onClose={onClose}
+              onLoggedIn={goToDashboard}
               onSignedUp={(email) => {
                 setPendingEmail(email);
                 onSwitchMode('verify');

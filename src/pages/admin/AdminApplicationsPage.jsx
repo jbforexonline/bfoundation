@@ -22,7 +22,7 @@ export default function AdminApplicationsPage() {
   const [notice, setNotice] = useState(null);
   const [selected, setSelected] = useState(null); // application being viewed / reviewed
   const [mode, setMode] = useState(null); // 'view' | 'approve' | 'reject'
-  const [form, setForm] = useState({ password: '', verified: true, reason: '' });
+  const [form, setForm] = useState({ password: '', verified: false, reason: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -30,7 +30,7 @@ export default function AdminApplicationsPage() {
   const open = (app, m) => {
     setSelected(app);
     setMode(m);
-    setForm({ password: '', verified: true, reason: '' });
+    setForm({ password: '', verified: false, reason: '' });
     setErrors({});
     setFormError('');
   };
@@ -139,6 +139,9 @@ export default function AdminApplicationsPage() {
       >
         {selected && (
           <div style={{ fontSize: '0.88rem', lineHeight: 1.6, marginBottom: 16 }}>
+            {selected.photoUrl && (
+              <img src={selected.photoUrl} alt={selected.fullName} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, marginBottom: 8 }} />
+            )}
             <p>
               <strong>{selected.fullName}</strong> — {selected.category.name}
             </p>

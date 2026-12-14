@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom';
-import { User, History, ShoppingCart, Heart, Bell, Ticket, Users, MessageCircle, Megaphone, KeyRound } from 'lucide-react';
+import { User, History, ShoppingCart, Heart, Bell, Ticket, Users, MessageCircle, Megaphone, KeyRound, Award } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 
 const NAV_GROUPS = [
@@ -15,6 +15,7 @@ const NAV_GROUPS = [
       { label: 'Notifications', to: '/dashboard/fan/notifications', icon: Bell, badge: 'notifications' },
       { label: 'Event Tickets', to: '/dashboard/fan/event-tickets', icon: Ticket },
       { label: 'Password', to: '/dashboard/fan/password', icon: KeyRound },
+      { label: 'Voting Levels', to: '/dashboard/fan/levels', icon: Award },
     ],
   },
 ];

@@ -1,0 +1,56 @@
+@use '../../styles/variables' as *;
+
+.respond-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 10px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid;
+    background: transparent;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  &__accept {
+    border-color: #3ec95f !important;
+    color: #3ec95f;
+
+    &:hover {
+      background: #3ec95f !important;
+      color: #07140b;
+    }
+  }
+
+  &__reject {
+    border-color: $color-red !important;
+    color: #e0556b;
+
+    &:hover {
+      background: $color-red !important;
+      color: $color-white;
+    }
+  }
+
+  &__textarea {
+    align-items: flex-start;
+
+    textarea {
+      width: 100%;
+      resize: vertical;
+      background: transparent;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      outline: none;
+    }
+  }
+}

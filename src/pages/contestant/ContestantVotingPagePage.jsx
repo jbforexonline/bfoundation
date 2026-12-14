@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Check, ExternalLink, Download, Vote, BadgeCheck } from 'lucide-react';
+import { Copy, Check, ExternalLink, Download, Vote } from 'lucide-react';
 import Notice from '../../components/ui/Notice';
 import useApi from '../../hooks/useApi';
 import { api, downloadFile, initialsOf } from '../../api/client';
@@ -49,7 +49,7 @@ export default function ContestantVotingPagePage() {
             {p.profileImage ? <img src={p.profileImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initialsOf(p.name)}
           </div>
           <p className="voting-page__preview-name">
-            {p.name} {p.verified && <BadgeCheck size={15} style={{ color: '#f0a93a', verticalAlign: -2 }} />}
+            {p.name}
           </p>
           <p className="voting-page__preview-category">{p.category}</p>
           <p className="voting-page__preview-votes">{p.level.label}</p>

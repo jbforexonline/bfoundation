@@ -13,7 +13,11 @@ COPY . .
 #  - not set: the site calls the "api." subdomain of its own domain (see src/api/client.js).
 # An empty build argument is removed so it can't hide a value from the .env file.
 ARG VITE_API_URL=
-RUN if [ -z "$VITE_API_URL" ]; then unset VITE_API_URL; fi; npm run build
+# Google "Continue with Google" button: the public OAuth client id (same one as GOOGLE_CLIENT_ID on the backend).
+ARG VITE_GOOGLE_CLIENT_ID=
+RUN if [ -z "$VITE_API_URL" ]; then unset VITE_API_URL; fi; \
+    if [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then unset VITE_GOOGLE_CLIENT_ID; fi; \
+    npm run build
 
 FROM nginx:alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf

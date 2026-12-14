@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Check, Smartphone, CreditCard, Globe2, ArrowLeft, Wallet, Receipt } from 'lucide-react';
+import { Check, Smartphone, CreditCard, Globe2, ArrowLeft, Wallet, Receipt, Vote } from 'lucide-react';
 import Notice from '../../components/ui/Notice';
 import PaymentWaiting from '../../components/payments/PaymentWaiting';
 import useApi from '../../hooks/useApi';
 import { api, formatRwf } from '../../api/client';
-import { isRwandaMobileMoney, usePaymentConfig } from '../../api/payments';
+import { isRwandaMobileMoney, quoteVotes, usePaymentConfig } from '../../api/payments';
 import '../../components/dashboard/DashboardPage.scss';
 import '../../components/auth/AuthForm.scss';
 import './FanVoteCheckoutPage.scss';
@@ -37,7 +37,12 @@ export default function FanVoteCheckoutPage() {
     }
   }, [params, contestant]);
 
-  const [selected, setSelected] = useState(null); // package
+  const [picked, setPicked] = useState(null); // package chosen from the table
+  const [custom, setCustom] = useState(''); // or a number of votes typed by the fan
+  const unit = packages.data?.unitPriceRwf;
+  const maxVotes = packages.data?.maxVotes;
+  const typed = custom.trim() ? quoteVotes(custom, packages.data?.packages, unit, maxVotes) : null;
+  const selected = custom.trim() ? typed : picked;
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -48,7 +53,7 @@ export default function FanVoteCheckoutPage() {
   const pay = async (e) => {
     e.preventDefault();
     const next = {};
-    if (!selected) next.package = 'Choose how many votes to buy.';
+    if (!selected) next.package = custom.trim() ? `Enter a whole number from 1 to ${maxVotes ?? 10000}.` : 'Choose how many votes to buy.';
     if (!isRwandaMobileMoney(phone)) next.phone = 'Enter an MTN or Airtel Rwanda number (07X XXX XXXX).';
     setErrors(next);
     setFormError('');
@@ -59,7 +64,7 @@ export default function FanVoteCheckoutPage() {
       // Step 1: create the purchase. The backend asks Paypack to send the prompt to this phone.
       const data = await api('/votes/purchases', {
         method: 'POST',
-        body: { packageId: selected.id, contestantId: contestant?.id, paymentMethod: 'momo', phone },
+        body: { votes: selected.votes, contestantId: contestant?.id, paymentMethod: 'momo', phone },
       });
       setStarted(data); // Step 2: show "approve on your phone" and wait (PaymentWaiting)
     } catch (err) {
@@ -157,7 +162,7 @@ export default function FanVoteCheckoutPage() {
     <div className="dash-page">
       {header}
 
-      {off && <Notice tone="info">Buying votes is not available yet. You can still use your free vote on the Vote page.</Notice>}
+      {off && <Notice tone="info">Buying votes is not available yet. Please check back soon.</Notice>}
       {payConfig?.mode === 'test' && <Notice tone="info">Test mode: payments are simulated and no real money is taken.</Notice>}
       <Notice tone="error">{formError || packages.error?.message}</Notice>
 
@@ -173,13 +178,35 @@ export default function FanVoteCheckoutPage() {
               <button
                 type="button"
                 key={pkg.id}
-                className={`vote-checkout__table-row ${selected?.id === pkg.id ? 'is-selected' : ''}`}
-                onClick={() => setSelected(pkg)}
+                className={`vote-checkout__table-row ${!custom.trim() && picked?.id === pkg.id ? 'is-selected' : ''}`}
+                onClick={() => {
+                  setCustom('');
+                  setPicked(pkg);
+                }}
               >
                 <span>{pkg.votes.toLocaleString()}</span>
                 <span>{formatRwf(pkg.priceRwf)}</span>
               </button>
             ))}
+          </div>
+          <div className="auth-form__field" style={{ marginTop: 14 }}>
+            <label htmlFor="custom-votes">Or choose your own number of votes</label>
+            <div className="auth-form__input-wrap">
+              <Vote size={16} />
+              <input
+                id="custom-votes"
+                type="text"
+                inputMode="numeric"
+                placeholder="e.g. 100"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value.replace(/[^\d]/g, ''))}
+              />
+            </div>
+            {typed && (
+              <span style={{ color: '#a8a49b', fontSize: '0.8rem' }}>
+                {typed.votes.toLocaleString()} vote{typed.votes === 1 ? '' : 's'} = {formatRwf(typed.priceRwf)}
+              </span>
+            )}
           </div>
           {errors.package && <span className="auth-form__error">{errors.package}</span>}
           {!contestant && (

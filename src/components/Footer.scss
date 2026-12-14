@@ -23,13 +23,7 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, $color-gold-bright, $color-gold-dark);
-    color: #1a1400;
-    font-family: $font-heading;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    object-fit: cover;
     flex-shrink: 0;
   }
 

@@ -1,0 +1,406 @@
+import PageHero from '../components/PageHero';
+import './LegalPages.scss';
+
+// Blocks: ['h', section title] · ['h3', sub-title] · ['p', paragraph] · ['ul', [bullets]]
+const TERMS = [
+  ['h', `1. Introduction`],
+  ['p', `Welcome to BFOUNDATION.RW (“BFOUNDATION”, “we”, “us” or “our”).`],
+  ['p', `BFOUNDATION is a digital recognition and awards platform designed to recognise, empower and inspire creators, public personalities and other talents. The platform provides contestant profiles, award categories, public voting, community nominations, competitions, prizes and charitable initiatives.`],
+  ['p', `These Terms & Conditions govern your access to and use of the BFOUNDATION website, accounts, voting services, nominations, competitions and related services.`],
+  ['p', `By accessing the website, creating an account, submitting a nomination, voting or participating in a competition, you confirm that you have read and understood these Terms & Conditions and agree to follow them.`],
+  ['p', `If you do not agree, you must not use the relevant services.`],
+
+  ['h', `2. Definitions`],
+  ['ul', [
+    `Platform: The BFOUNDATION website and its associated digital services.`,
+    `User: Any person accessing or using the Platform.`,
+    `Contestant/Nominee: A person entered into an award category or competition.`,
+    `Voter: A person who casts a vote through an approved voting channel.`,
+    `Paid Vote: A vote submitted after payment of the applicable voting fee and successfully verified.`,
+    `Verified Vote: A vote accepted by BFOUNDATION after its verification and fraud-control procedures.`,
+    `Award: An award or recognition offered through a BFOUNDATION competition.`,
+    `Fan Battle: A separate competition involving two participants over a three-month period.`,
+    `Official Rules: The specific rules published for an award category, voting period or competition.`,
+  ]],
+
+  ['h', `3. Eligibility and accounts`],
+  ['p', `3.1. You must provide accurate, complete and current information when creating an account or participating in any Platform activity.`],
+  ['p', `3.2. You are responsible for keeping your login credentials confidential and for activity carried out through your account.`],
+  ['p', `3.3. You must not create fake accounts, impersonate another person, use another person's identity without permission or submit misleading information.`],
+  ['p', `3.4. BFOUNDATION may request additional information or documents to verify an account, contestant, nomination, vote or prize claim.`],
+  ['p', `3.5. Users participating in paid voting, prize competitions or prize claims must be at least 18 years old, subject to the applicable Official Rules and legal requirements.`],
+  ['p', `3.6. BFOUNDATION may refuse, suspend or restrict an account where information is false, eligibility requirements are not met or these Terms are breached.`],
+
+  ['h', `4. Awards and categories`],
+  ['p', `4.1. BFOUNDATION intends to launch with 12 award categories in its first year. The number and names of categories may change in future award cycles.`],
+  ['p', `4.2. Each category may have its own eligibility requirements, nomination procedures, voting period and award criteria.`],
+  ['p', `4.3. BFOUNDATION may review, approve or reject contestants and nominations to ensure they meet the published category requirements.`],
+  ['p', `4.4. A nomination does not automatically guarantee approval, listing or eligibility to receive an award.`],
+  ['p', `4.5. BFOUNDATION may request proof of identity, public profile links, consent to participate or other reasonable verification information.`],
+  ['p', `4.6. BFOUNDATION may correct a contestant's profile information or request changes where information is inaccurate, misleading or submitted without proper permission.`],
+
+  ['h', `5. Voting rules`],
+  ['p', `5.1. The current published price for a paid vote is 2,000 RWF per vote, unless a different price is clearly announced for a particular campaign or competition.`],
+  ['p', `5.2. A paid vote is counted only after payment has been successfully received or confirmed by the relevant payment provider and the vote has passed BFOUNDATION's verification procedures.`],
+  ['p', `5.3. Users must follow the instructions displayed on the website or approved voting channel when casting votes.`],
+  ['p', `5.4. BFOUNDATION may reject or remove votes reasonably suspected of being fraudulent, duplicated, manipulated, generated through unauthorised automation or otherwise contrary to the Official Rules.`],
+  ['p', `5.5. BFOUNDATION may temporarily suspend voting where necessary to investigate technical problems, suspected fraud, payment irregularities or other serious issues.`],
+  ['p', `5.6. BFOUNDATION may publish voting totals, rankings or contestant statistics. Published totals may be adjusted following verification, correction of technical errors or removal of invalid votes.`],
+  ['p', `5.7. Voting deadlines and closing times will be communicated through the Platform or the applicable competition announcement. Votes received after the announced deadline may not be counted.`],
+  ['p', `5.8. A voter must not attempt to interfere with the website, voting database, payment process or other users' access to the Platform.`],
+
+  ['h', `6. WhatsApp and community voting`],
+  ['p', `6.1. BFOUNDATION may provide free community voting through WhatsApp or other approved channels.`],
+  ['p', `6.2. Where the published rules provide for it, 1,000 valid WhatsApp community votes may be converted into 500 Platform votes.`],
+  ['p', `6.3. Community votes must be submitted through the official channel and must satisfy the verification requirements announced for that campaign.`],
+  ['p', `6.4. Community votes are subject to the applicable conversion rate, eligibility requirements, deadlines and anti-manipulation procedures.`],
+  ['p', `6.5. BFOUNDATION may change or discontinue a community voting campaign by providing notice through the relevant channel.`],
+
+  ['h', `7. Community nominations`],
+  ['p', `7.1. Where community nominations are enabled, users may suggest creators or other eligible individuals who are not yet listed on the Platform.`],
+  ['p', `7.2. A suggested nominee may need to reach 50 qualifying community votes before being considered for review, where this threshold is announced for that nomination campaign.`],
+  ['p', `7.3. Reaching the threshold does not guarantee that the nominee will be approved or added to the Platform.`],
+  ['p', `7.4. BFOUNDATION retains the right to review eligibility, verify information and obtain any necessary permission before publishing a nominee's profile.`],
+
+  ['h', `8. Prizes and contestant recognition`],
+  ['p', `Subject to the applicable Official Rules, verification and any required regulatory approvals, BFOUNDATION's currently confirmed prize structure is as follows.`],
+  ['h3', `8.1. Monthly top-three awards`],
+  ['ul', [`First place: 4,000,000 RWF`, `Second place: 3,000,000 RWF`, `Third place: 2,000,000 RWF`]],
+  ['p', `The total value of these three monthly awards is 9,000,000 RWF.`],
+  ['h3', `8.2. Appreciation payment for verified paid votes`],
+  ['p', `8.2.1. An approved and verified contestant who reaches 1,000 verified paid votes qualifies for an appreciation payment of 1,000,000 RWF, subject to the applicable Official Rules and successful verification.`],
+  ['p', `8.2.2. At the current paid-vote price of 2,000 RWF, 1,000 paid votes represent 2,000,000 RWF in gross voting receipts before payment fees, taxes, operating expenses and other deductions.`],
+  ['p', `8.2.3. The 1,000,000 RWF appreciation payment is separate from the first-, second- and third-place awards. A contestant may qualify for both where the applicable Official Rules permit and all requirements are met.`],
+  ['p', `8.2.4. Only verified paid votes count towards this threshold. Free community votes, converted WhatsApp votes or other promotional votes do not count unless BFOUNDATION expressly states otherwise in the applicable Official Rules.`],
+  ['h3', `8.3. Fan Battle`],
+  ['p', `8.3.1. Fan Battle is a separate competition between two participants lasting three months.`],
+  ['p', `8.3.2. The currently confirmed prize structure is:`],
+  ['ul', [`Winner: 5,000,000 RWF`, `Runner-up: 2,000,000 RWF`]],
+  ['p', `8.3.3. The selection process, voting procedure, eligibility, deadlines and verification requirements will be set out in the Fan Battle Official Rules.`],
+  ['h3', `8.4. Prize verification and payment`],
+  ['p', `8.4.1. A displayed ranking or preliminary result does not automatically establish an unconditional right to receive a prize.`],
+  ['p', `8.4.2. Before a prize is confirmed, BFOUNDATION may verify the winner's identity, eligibility, voting records, payment records and compliance with the Official Rules.`],
+  ['p', `8.4.3. Winners must provide accurate payment details and any legally required documents.`],
+  ['p', `8.4.4. BFOUNDATION will communicate the prize confirmation and payment process to eligible winners. Any payment timeframe will be stated in the applicable Official Rules or winner notification.`],
+  ['p', `8.4.5. Applicable taxes, withholding obligations or legally required deductions may apply.`],
+  ['p', `8.4.6. BFOUNDATION will not knowingly pay a prize to a person who has been disqualified or who cannot satisfy the applicable verification requirements.`],
+
+  ['h', `9. Charity and give-back incentive`],
+  ['p', `9.1. A first-, second- or third-place winner may voluntarily choose to donate their entire prize to an approved charity or to the BFOUNDATION foundation initiative.`],
+  ['p', `9.2. Where the winner makes a qualifying full-prize donation and the donation is accepted and documented in accordance with the applicable Official Rules, BFOUNDATION will provide an additional 2,000,000 RWF charitable contribution.`],
+  ['p', `9.3. This additional 2,000,000 RWF is a contribution to the approved charitable purpose. It is not an additional personal cash payment to the winner.`],
+  ['p', `9.4. The beneficiary, donation process, evidence of transfer and intended charitable use must be documented transparently.`],
+  ['p', `9.5. The winner's decision to donate must be voluntary. A winner who does not choose to donate retains the prize otherwise awarded, subject to the applicable rules.`],
+
+  ['h', `10. Payments, failed transactions and refunds`],
+  ['p', `10.1. Paid voting must be completed using the payment methods displayed or authorised by BFOUNDATION.`],
+  ['p', `10.2. A payment is not considered successful merely because a user receives a payment prompt or initiates a transaction. Payment confirmation is required.`],
+  ['p', `10.3. If a payment is deducted but the corresponding vote is not credited, the user should contact BFOUNDATION through the official contact channel published on the website, providing the transaction reference, date and amount.`],
+  ['p', `10.4. BFOUNDATION will investigate reported failed, duplicated or incorrectly recorded transactions and work with the relevant payment provider where necessary.`],
+  ['p', `10.5. Refunds will be handled in accordance with applicable law, the payment provider's rules and the published Refund & Payment Policy.`],
+  ['p', `10.6. BFOUNDATION will not promise that a completed and valid vote can be reversed simply because the voter changes their mind. Any applicable statutory refund rights remain unaffected.`],
+  ['p', `10.7. Users must not submit false payment claims or attempt to obtain duplicate refunds.`],
+
+  ['h', `11. Contestant content, photographs and intellectual property`],
+  ['p', `11.1. Users and contestants retain ownership of content they lawfully own and submit to BFOUNDATION.`],
+  ['p', `11.2. By submitting photographs, names, biographies, videos, logos or other materials for a contestant profile, the submitter confirms that they have the necessary rights or permission for the submission and proposed use.`],
+  ['p', `11.3. The submitter grants BFOUNDATION a non-exclusive, royalty-free permission to host, reproduce, display and distribute the submitted materials for operating, promoting and reporting on the relevant award, competition and BFOUNDATION activities.`],
+  ['p', `11.4. This permission is limited to the purposes described in these Terms and the applicable Privacy Policy. It does not transfer ownership of the submitted content to BFOUNDATION.`],
+  ['p', `11.5. BFOUNDATION may remove or restrict content that is unlawful, misleading, defamatory, infringing, abusive or submitted without appropriate permission.`],
+  ['p', `11.6. Users must not upload content that violates another person's privacy, intellectual property rights or applicable law.`],
+  ['p', `11.7. BFOUNDATION's name, logo, website design and original platform materials may not be copied or commercially used without permission.`],
+
+  ['h', `12. Prohibited conduct and competition integrity`],
+  ['p', `Users must not:`],
+  ['ul', [
+    `Manipulate votes or voting results.`,
+    `Use bots, scripts, unauthorised automated tools or fake accounts to generate votes.`,
+    `Buy, sell or exchange votes in a manner prohibited by the Official Rules.`,
+    `Interfere with payment confirmations or voting records.`,
+    `Impersonate contestants, voters, staff or partners.`,
+    `Submit false identity or payment information.`,
+    `Harass, threaten, defame or intimidate contestants, voters or other users.`,
+    `Attempt to gain unauthorised access to the Platform or its systems.`,
+    `Use the Platform for unlawful purposes.`,
+  ]],
+  ['p', `BFOUNDATION may investigate suspected violations and take proportionate action, including removing invalid votes, suspending accounts, disqualifying contestants or referring suspected unlawful conduct to the appropriate authority.`],
+
+  ['h', `13. Suspension, cancellation and changes`],
+  ['p', `13.1. BFOUNDATION may suspend or restrict access where necessary to protect users, investigate suspected fraud, address security risks, comply with legal requirements or maintain the integrity of a competition.`],
+  ['p', `13.2. BFOUNDATION may correct errors, update website features, change future award categories or modify future competition formats.`],
+  ['p', `13.3. BFOUNDATION will communicate material changes to competition rules where reasonably practicable.`],
+  ['p', `13.4. BFOUNDATION will not use this clause as an unrestricted right to cancel confirmed prizes or retrospectively change results without a valid reason and appropriate process.`],
+  ['p', `13.5. If a competition must be postponed, suspended or cancelled because of legal requirements, serious technical problems, force majeure or circumstances beyond BFOUNDATION's reasonable control, BFOUNDATION will communicate the situation and explain the steps being taken, subject to applicable law.`],
+
+  ['h', `14. Website availability and third-party services`],
+  ['p', `14.1. BFOUNDATION will take reasonable steps to keep the Platform available and secure.`],
+  ['p', `14.2. The Platform may occasionally be unavailable because of maintenance, technical problems, internet disruptions or third-party service failures.`],
+  ['p', `14.3. Payments, hosting, analytics, communications and other services may be provided by third-party providers subject to their own terms and privacy practices.`],
+  ['p', `14.4. BFOUNDATION is not responsible for the independent content or policies of third-party websites and services. This does not exclude responsibilities that applicable law places on BFOUNDATION.`],
+
+  ['h', `15. Limitation of liability`],
+  ['p', `15.1. To the extent permitted by applicable law, BFOUNDATION is not responsible for indirect or consequential losses arising from a user's misuse of the Platform, unauthorised account access caused by the user's failure to protect credentials, or interruptions caused by circumstances outside BFOUNDATION's reasonable control.`],
+  ['p', `15.2. Nothing in these Terms excludes or limits liability that cannot lawfully be excluded or limited, including liability arising from fraud, wilful misconduct or other non-excludable legal obligations.`],
+  ['p', `15.3. Nothing in these Terms removes any consumer or data-protection rights that users have under applicable law.`],
+
+  ['h', `16. Privacy`],
+  ['p', `BFOUNDATION processes personal data in accordance with its Privacy Policy and applicable data-protection law, including Rwanda's Law No. 058/2021 relating to the protection of personal data and privacy.`],
+  ['p', `The Privacy Policy explains what information is collected, why it is used, who may receive it and how users can exercise their rights.`],
+
+  ['h', `17. Complaints and disputes`],
+  ['p', `17.1. Users should first contact BFOUNDATION through the official contact channel published on the website to raise a complaint.`],
+  ['p', `17.2. BFOUNDATION will review complaints in good faith and may request relevant supporting information.`],
+  ['p', `17.3. Nothing in this section prevents a user from exercising a right to approach a competent regulator or court.`],
+
+  ['h', `18. Governing law`],
+  ['p', `These Terms are governed by the laws of the Republic of Rwanda, subject to any mandatory legal protections or rules that apply to a user in another jurisdiction.`],
+  ['p', `Any dispute shall be handled by the competent courts or authorities in accordance with applicable law.`],
+
+  ['h', `19. Changes to these Terms`],
+  ['p', `BFOUNDATION may update these Terms to reflect changes in the Platform, award structure, applicable law or operational requirements.`],
+  ['p', `The updated version will be published on the website. Where required, BFOUNDATION will seek renewed acceptance or provide additional notice.`],
+
+  ['h', `20. Contact`],
+  ['p', `For questions, complaints or requests relating to these Terms, please use the official contact channel published on BFOUNDATION.RW.`],
+];
+
+const PRIVACY = [
+  ['h', `1. Introduction`],
+  ['p', `BFOUNDATION.RW (“BFOUNDATION”, “we”, “us” or “our”) respects the privacy of users, voters, contestants, nominees, community members and visitors.`],
+  ['p', `This Privacy Policy explains how BFOUNDATION collects, uses, stores, shares and protects personal data when people visit the website, create accounts, nominate contestants, participate in competitions, vote, make payments or contact us.`],
+  ['p', `BFOUNDATION aims to process personal data lawfully, fairly and transparently, in accordance with applicable data-protection laws, including Rwanda's Law No. 058/2021 relating to the protection of personal data and privacy.`],
+  ['p', `Where consent is the appropriate legal basis for a particular activity, we will request it separately and clearly.`],
+
+  ['h', `2. Personal data we may collect`],
+  ['p', `The information we collect depends on how you use the Platform.`],
+  ['h3', `2.1. Account and registration information`],
+  ['p', `This may include:`],
+  ['ul', [
+    `Full name or display name.`,
+    `Email address.`,
+    `Telephone number.`,
+    `Username and account credentials.`,
+    `Country or general location.`,
+    `Account preferences and registration date.`,
+  ]],
+  ['h3', `2.2. Contestant and nominee information`],
+  ['p', `Where a person is nominated or participates as a contestant, we may collect:`],
+  ['ul', [
+    `Public or professional name.`,
+    `Biography and category.`,
+    `Profile photograph and other submitted images.`,
+    `Social media usernames and profile links.`,
+    `Contact details.`,
+    `Eligibility and identity-verification information.`,
+    `Information supplied to confirm permission to use submitted content.`,
+  ]],
+  ['p', `Some contestant information may be displayed publicly as part of the awards platform.`],
+  ['h3', `2.3. Voting information`],
+  ['p', `We may collect:`],
+  ['ul', [
+    `The account or contact details associated with a vote.`,
+    `Contestant and category selected.`,
+    `Number and time of votes.`,
+    `Voting channel used.`,
+    `Vote verification and fraud-prevention records.`,
+    `Relevant technical information needed to identify suspicious voting activity.`,
+  ]],
+  ['h3', `2.4. Payment information`],
+  ['p', `For paid voting and other applicable transactions, we may receive:`],
+  ['ul', [
+    `Transaction reference.`,
+    `Amount and currency.`,
+    `Payment status.`,
+    `Date and time of payment.`,
+    `Payment method or provider.`,
+    `Information needed to investigate failed or duplicated transactions.`,
+  ]],
+  ['p', `Payments may be processed by external payment providers. BFOUNDATION does not intend to collect or store complete payment-card details where these are handled directly by the payment provider.`],
+  ['h3', `2.5. Communications and support information`],
+  ['p', `If you contact us, we may retain:`],
+  ['ul', [
+    `Emails and messages.`,
+    `Support requests and complaints.`,
+    `Documents or screenshots you voluntarily provide.`,
+    `Records of how your request was handled.`,
+  ]],
+  ['h3', `2.6. Technical and usage information`],
+  ['p', `When you visit the Platform, we may collect:`],
+  ['ul', [
+    `IP address.`,
+    `Browser type and device information.`,
+    `Operating system.`,
+    `Website pages visited.`,
+    `Date and time of access.`,
+    `Cookies and similar technical identifiers.`,
+    `Security logs and information about suspicious activity.`,
+  ]],
+  ['p', `We will collect only information that is relevant and necessary for the purposes described in this Policy.`],
+
+  ['h', `3. How we use personal data`],
+  ['p', `BFOUNDATION may use personal data for the following purposes:`],
+  ['ol', [
+    `To create and manage user accounts.`,
+    `To receive and review nominations.`,
+    `To verify contestant eligibility and profiles.`,
+    `To operate award categories and competitions.`,
+    `To record, verify and display voting results.`,
+    `To process paid votes and investigate payment issues.`,
+    `To verify winners and arrange prize or appreciation payments.`,
+    `To prevent fraud, manipulation, impersonation and unauthorised access.`,
+    `To communicate important information about competitions, results and Platform services.`,
+    `To respond to complaints, questions and support requests.`,
+    `To maintain website security and improve Platform performance.`,
+    `To comply with legal, regulatory, tax, accounting and record-keeping obligations.`,
+    `To promote BFOUNDATION activities and report on award results, subject to applicable permissions and privacy requirements.`,
+    `To administer charitable contributions and document qualifying donations.`,
+  ]],
+  ['p', `We will not use personal data for a materially different purpose without an appropriate lawful basis and, where required, informing you or obtaining your consent.`],
+
+  ['h', `4. Legal grounds for processing`],
+  ['p', `Depending on the activity and applicable law, BFOUNDATION may rely on one or more lawful grounds for processing personal data, including:`],
+  ['ul', [
+    `Consent: Where you freely agree to a clearly explained use of your personal data.`,
+    `Performance of an agreement: Where processing is necessary to provide an account, voting service, competition or other service you request.`,
+    `Legal obligations: Where processing is required to comply with applicable laws, regulations, tax requirements or lawful requests.`,
+    `Legitimate interests: Where processing is necessary for legitimate Platform operations, such as security, fraud prevention and service improvement, provided those interests do not override your rights and freedoms.`,
+  ]],
+  ['p', `Where consent is used, you may withdraw it, subject to legal limitations and the consequences explained at the time of collection. Withdrawal does not automatically make earlier lawful processing invalid.`],
+
+  ['h', `5. Public contestant profiles and public information`],
+  ['p', `5.1. BFOUNDATION may publish contestant names, display names, photographs, biographies, category information, social media links, rankings and voting statistics.`],
+  ['p', `5.2. Public profile information is displayed to help users identify contestants, learn about their work and participate in awards.`],
+  ['p', `5.3. Information that is already publicly available on a social media platform is not automatically free for every use. BFOUNDATION will consider applicable rights, permissions and legal requirements before using or republishing it.`],
+  ['p', `5.4. Contestants should not submit another person's photograph, personal information or other material unless they have the necessary authority or permission.`],
+  ['p', `5.5. If you believe a public profile contains inaccurate information or material that should not be displayed, contact BFOUNDATION through the official contact channel published on the website. We will review the request.`],
+
+  ['h', `6. When we share personal data`],
+  ['p', `BFOUNDATION does not sell personal data to third parties.`],
+  ['p', `We may share personal data where necessary and lawful with:`],
+  ['h3', `6.1. Service providers`],
+  ['p', `These may include:`],
+  ['ul', [
+    `Website hosting and cloud-storage providers.`,
+    `Website developers and technical-support providers.`,
+    `Payment processors and mobile-money providers.`,
+    `Email, SMS and communication providers.`,
+    `Security, fraud-prevention and analytics providers.`,
+  ]],
+  ['p', `These providers should receive only the information necessary to perform their services and must be subject to appropriate confidentiality and data-protection arrangements.`],
+  ['h3', `6.2. Award and competition partners`],
+  ['p', `Where necessary, we may share relevant information with judges, independent verifiers, event partners or competition administrators to operate an award or verify a result.`],
+  ['h3', `6.3. Sponsors and promotional partners`],
+  ['p', `We may share limited information with sponsors or partners where this is necessary for a clearly explained activity and permitted by applicable law. We will not provide personal data for unrelated marketing merely because an organisation sponsors an award.`],
+  ['p', `Where consent is required, we will obtain it before sharing.`],
+  ['h3', `6.4. Charitable beneficiaries`],
+  ['p', `Where a winner elects to donate a prize and an additional charitable contribution is made, we may share the information reasonably necessary to document the donation, verify the beneficiary and provide transparent reporting.`],
+  ['h3', `6.5. Legal and regulatory authorities`],
+  ['p', `We may disclose information where required by law, court order, lawful regulatory request or to protect the rights, safety and security of BFOUNDATION or other persons.`],
+
+  ['h', `7. International data transfers`],
+  ['p', `BFOUNDATION may use service providers or technology infrastructure located outside Rwanda. This may result in personal data being processed or stored in another country.`],
+  ['p', `Where personal data is transferred outside Rwanda, BFOUNDATION will take the steps required by applicable law, which may include assessing the destination country, using appropriate contractual safeguards and obtaining any required authorisation.`],
+
+  ['h', `8. Data security`],
+  ['p', `BFOUNDATION will take reasonable technical and organisational measures to protect personal data against unauthorised access, disclosure, alteration, loss or destruction.`],
+  ['p', `These measures may include:`],
+  ['ul', [
+    `Access controls and account permissions.`,
+    `Password protection and secure authentication.`,
+    `Encryption where appropriate.`,
+    `Secure hosting and system monitoring.`,
+    `Staff and service-provider confidentiality requirements.`,
+    `Backups and recovery procedures.`,
+    `Security reviews and incident-response procedures.`,
+  ]],
+  ['p', `No website or electronic transmission can be guaranteed to be completely secure. Users should protect their passwords and notify BFOUNDATION if they suspect unauthorised access to their accounts.`],
+  ['p', `If a personal-data breach occurs, BFOUNDATION will assess and handle it in accordance with applicable legal requirements.`],
+
+  ['h', `9. How long we retain personal data`],
+  ['p', `BFOUNDATION retains personal data only for as long as reasonably necessary for the purposes for which it was collected, including legal, accounting, security and dispute-resolution requirements.`],
+  ['p', `Different information may have different retention periods. For example:`],
+  ['ul', [
+    `Account information may be retained while an account is active and for a reasonable period after closure.`,
+    `Voting and transaction records may be retained for verification, audit, fraud prevention and legal compliance.`,
+    `Prize and donation records may be retained for financial, tax and accountability purposes.`,
+    `Support communications may be retained for a reasonable period to manage complaints and disputes.`,
+    `Technical logs may be retained for a limited period appropriate to security and operational needs.`,
+  ]],
+  ['p', `When information is no longer required, BFOUNDATION will take appropriate steps to delete, anonymise or securely dispose of it, subject to applicable legal retention obligations.`],
+
+  ['h', `10. Your data-protection rights`],
+  ['p', `Subject to applicable law and any lawful limitations, you may have the right to:`],
+  ['ul', [
+    `Request information about how your personal data is processed.`,
+    `Request access to personal data held about you.`,
+    `Request a copy of your personal data.`,
+    `Request correction of inaccurate or incomplete information.`,
+    `Request deletion of personal data where the law permits.`,
+    `Request restriction of certain processing.`,
+    `Object to certain processing where the law provides that right.`,
+    `Withdraw consent where processing is based on consent.`,
+    `Ask about recipients or categories of recipients who have received your personal data.`,
+    `Ask whether your data has been transferred to another country.`,
+    `Lodge a complaint with the competent data-protection supervisory authority.`,
+  ]],
+  ['p', `To exercise a right, contact BFOUNDATION through the official contact channel published on the website. We may need to verify your identity before responding.`],
+  ['p', `Some information may need to be retained where required by law, necessary for a legitimate dispute or needed to protect the rights of others. We will explain any lawful reason if we cannot fulfil a request in full.`],
+
+  ['h', `11. Cookies and similar technologies`],
+  ['p', `BFOUNDATION may use cookies and similar technologies to:`],
+  ['ul', [
+    `Keep the website functioning.`,
+    `Maintain user sessions.`,
+    `Remember preferences.`,
+    `Improve website performance.`,
+    `Understand how visitors use the Platform.`,
+    `Support security and fraud prevention.`,
+  ]],
+  ['p', `Where non-essential cookies or tracking technologies require consent, BFOUNDATION will provide an appropriate notice or consent mechanism.`],
+  ['p', `Users may be able to control cookies through their browser settings. Disabling certain cookies may affect website functionality.`],
+
+  ['h', `12. Marketing and communications`],
+  ['p', `BFOUNDATION may send essential service messages, such as account notifications, payment confirmations, voting updates, competition announcements and important changes to the Terms.`],
+  ['p', `Promotional messages about future awards, campaigns, sponsors or events will be sent in accordance with applicable law and any required consent.`],
+  ['p', `You may opt out of promotional communications using the unsubscribe instructions or by contacting BFOUNDATION through the official website contact channel. Opting out of marketing will not prevent us from sending essential service or legal notices.`],
+
+  ['h', `13. Children's privacy`],
+  ['p', `BFOUNDATION's paid voting and prize activities are intended for users aged 18 or older, subject to applicable law and the relevant Official Rules.`],
+  ['p', `BFOUNDATION does not intend to knowingly collect children's personal data in a manner that violates applicable law. If you believe a child has provided personal data without the required authorisation, contact us through the official website contact channel so that we can review the matter.`],
+
+  ['h', `14. Third-party websites and social media`],
+  ['p', `The Platform may contain links to TikTok, Instagram, Facebook, YouTube, X, payment providers and other external websites.`],
+  ['p', `Those services operate under their own privacy policies and terms. BFOUNDATION does not control how third-party platforms collect or use information when you visit them.`],
+  ['p', `You should review the privacy policies of those services before providing them with personal information.`],
+
+  ['h', `15. Changes to this Privacy Policy`],
+  ['p', `BFOUNDATION may update this Privacy Policy when its services, data practices, technology providers or legal obligations change.`],
+  ['p', `The updated version will be published on BFOUNDATION.RW. Where required by law, BFOUNDATION will provide additional notice or seek consent before introducing a new use of personal data.`],
+
+  ['h', `16. Contact and complaints`],
+  ['p', `For privacy questions, requests or complaints, please use the official contact channel published on BFOUNDATION.RW.`],
+  ['p', `If you are not satisfied with how BFOUNDATION handles your request, you may also contact the competent data-protection supervisory authority in Rwanda.`],
+  ['p', `Your privacy matters. BFOUNDATION is committed to handling personal data responsibly, using it only for legitimate and clearly explained purposes, and protecting it in accordance with applicable law.`],
+];
+
+function Document({ title, blocks }) {
+  return (
+    <>
+      <PageHero eyebrow="BFOUNDATION.RW" title={title} description="" />
+      <section className="legal-page section">
+        <article className="legal-page__inner">
+          {blocks.map(([type, content], i) => {
+            if (type === 'h') return <h2 key={i}>{content}</h2>;
+            if (type === 'h3') return <h3 key={i}>{content}</h3>;
+            if (type === 'ul') return <ul key={i}>{content.map((t) => <li key={t}>{t}</li>)}</ul>;
+            if (type === 'ol') return <ol key={i}>{content.map((t) => <li key={t}>{t}</li>)}</ol>;
+            return <p key={i}>{content}</p>;
+          })}
+        </article>
+      </section>
+    </>
+  );
+}
+
+export const TermsPage = () => <Document title="Terms & Conditions" blocks={TERMS} />;
+export const PrivacyPage = () => <Document title="Privacy Policy" blocks={PRIVACY} />;

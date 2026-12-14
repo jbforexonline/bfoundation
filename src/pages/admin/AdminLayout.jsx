@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import {
   Users, LayoutGrid, Vote, CreditCard, CalendarDays, Handshake, ClipboardList, BarChart3,
-  Megaphone, Trophy, UserCog, Inbox, ShieldCheck, Crown, KeyRound,
+  Megaphone, MailCheck, Trophy, UserCog, Inbox, ShieldCheck, Crown, KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
@@ -13,6 +13,7 @@ const NAV_GROUPS = [
       { label: 'Contestants', to: '/dashboard/admin/contestants', icon: Users },
       { label: 'Applications', to: '/dashboard/admin/applications', icon: ClipboardList },
       { label: 'Nominations', to: '/dashboard/admin/nominations', icon: Megaphone },
+      { label: 'Accept / Reject', to: '/dashboard/admin/responses', icon: MailCheck },
       { label: 'Categories', to: '/dashboard/admin/categories', icon: LayoutGrid },
       { label: 'Votes', to: '/dashboard/admin/votes', icon: Vote },
       { label: 'Hall of Fame', to: '/dashboard/admin/hall-of-fame', icon: Trophy },

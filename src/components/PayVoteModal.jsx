@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Check, Loader2, Receipt } from 'lucide-react';
+import { Phone, Check, Loader2, Receipt, User, Mail, Vote } from 'lucide-react';
 import Modal from './ui/Modal';
 import Field from './ui/Field';
 import Notice from './ui/Notice';
 import { api, formatRwf } from '../api/client';
-import { isRwandaMobileMoney } from '../api/payments';
+import { isRwandaMobileMoney, quoteVotes } from '../api/payments';
+import { useAuth } from '../auth/AuthContext';
 
 const POLL_MS = 3000;
 const GIVE_UP_MS = 3 * 60 * 1000;
@@ -16,9 +17,16 @@ const GIVE_UP_MS = 3 * 60 * 1000;
 //   3. this dialog asks the backend every few seconds whether it was paid
 // Signed-in fans' payments are linked to their account (so they can see them later); guests' are not.
 export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) {
+  const { user } = useAuth();
   const [packages, setPackages] = useState([]);
-  const [packageId, setPackageId] = useState('');
+  const [unitPrice, setUnitPrice] = useState(2000);
+  const [maxVotes, setMaxVotes] = useState(10000);
+  const [votes, setVotes] = useState('10'); // any whole number, typed or picked from a pack
   const [phone, setPhone] = useState('');
+  // Who is voting (shown to the contestant and on the emailed receipt). Signed-in fans are prefilled.
+  const [voterName, setVoterName] = useState(user?.name ?? '');
+  const [voterEmail, setVoterEmail] = useState(user?.email ?? '');
+  const [voterPhone, setVoterPhone] = useState(user?.phone ?? '');
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [step, setStep] = useState('form'); // form | waiting | paid | failed | timeout
@@ -31,7 +39,8 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
     api('/votes/packages', { auth: false })
       .then((d) => {
         setPackages(d.packages);
-        setPackageId(d.packages[0]?.id ?? '');
+        if (d.unitPriceRwf) setUnitPrice(d.unitPriceRwf);
+        if (d.maxVotes) setMaxVotes(d.maxVotes);
       })
       .catch(() => setError('Could not load the vote packs. Please try again.'));
     return () => clearTimeout(timer.current);
@@ -63,14 +72,27 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
   const pay = async (e) => {
     e.preventDefault();
     const next = {};
-    if (!packageId) next.packageId = 'Choose how many votes to buy.';
+    if (!quote) next.votes = `Enter a whole number of votes from 1 to ${maxVotes.toLocaleString('en-US')}.`;
+    if (voterName.trim().length < 2) next.voterName = 'Enter your name.';
+    if (!/^\S+@\S+\.\S+$/.test(voterEmail.trim())) next.voterEmail = 'Enter a valid email: your receipt is sent there.';
+    if (voterPhone.trim() && !/^\+?[0-9\s\-()]{9,20}$/.test(voterPhone.trim())) next.voterPhone = 'Enter a valid phone number.';
     if (!isRwandaMobileMoney(phone)) next.phone = 'Enter an MTN or Airtel Rwanda number (07X XXX XXXX).';
     setErrors(next);
     setError('');
     if (Object.keys(next).length) return;
     setBusy(true);
     try {
-      const d = await api('/votes/pay', { method: 'POST', body: { contestantId: contestant.id, packageId, phone } });
+      const d = await api('/votes/pay', {
+        method: 'POST',
+        body: {
+          contestantId: contestant.id,
+          votes: quote.votes,
+          phone,
+          voterName: voterName.trim(),
+          voterEmail: voterEmail.trim(),
+          voterPhone: voterPhone.trim() || undefined,
+        },
+      });
       setPurchase({ id: d.purchaseId, votes: d.votes, amount: d.amount, instructions: d.instructions });
       setStep('waiting');
       startedAt.current = Date.now();
@@ -93,41 +115,64 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
   };
 
   const name = contestant.displayName ?? contestant.name;
-  const chosen = packages.find((p) => p.id === packageId);
+  const quote = quoteVotes(votes, packages, unitPrice, maxVotes);
 
   return (
     <Modal isOpen title={`Vote for ${name}`} onClose={onClose}>
       {step === 'form' && (
         <form className="auth-form" onSubmit={pay} noValidate>
           <p style={{ marginTop: 0 }}>
-            Pay with Mobile Money. No account needed — your votes go straight to {name}.
+            Choose any number of votes and pay with Mobile Money. No account needed — your votes go straight to {name}.
           </p>
-          <div role="radiogroup" aria-label="Vote pack" style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-            {packages.map((p) => (
-              <label
-                key={p.id}
-                style={{
-                  display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer', padding: '10px 12px',
-                  border: `1px solid ${packageId === p.id ? '#f0a93a' : 'rgba(128,128,128,0.35)'}`, borderRadius: 8,
-                }}
-              >
-                <input type="radio" name="pack" checked={packageId === p.id} onChange={() => setPackageId(p.id)} />
-                <span>
-                  <strong>{p.votes} vote{p.votes === 1 ? '' : 's'}</strong> — {formatRwf(p.priceRwf)}
-                </span>
-              </label>
-            ))}
-          </div>
-          {errors.packageId && <span className="auth-form__error">{errors.packageId}</span>}
-          <Field id="pv-phone" label="MTN / Airtel number" icon={Phone} error={errors.phone}>
+          <Field id="pv-votes" label="Number of votes" icon={Vote} error={errors.votes}>
+            <input
+              id="pv-votes"
+              type="text"
+              inputMode="numeric"
+              placeholder="e.g. 100"
+              value={votes}
+              onChange={(e) => setVotes(e.target.value.replace(/[^\d]/g, ''))}
+            />
+          </Field>
+          {packages.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              {packages.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`btn ${quote?.votes === p.votes ? 'btn--gold' : 'btn--outline'}`}
+                  style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                  onClick={() => setVotes(String(p.votes))}
+                >
+                  {p.votes.toLocaleString('en-US')}
+                </button>
+              ))}
+            </div>
+          )}
+          {quote && (
+            <p style={{ margin: '0 0 12px' }}>
+              <strong>{quote.votes.toLocaleString('en-US')} vote{quote.votes === 1 ? '' : 's'}</strong> = {formatRwf(quote.priceRwf)}
+            </p>
+          )}
+
+          <Field id="pv-name" label="Your name" icon={User} error={errors.voterName}>
+            <input id="pv-name" type="text" autoComplete="name" value={voterName} onChange={(e) => setVoterName(e.target.value)} />
+          </Field>
+          <Field id="pv-email" label="Your email (we send your receipt here)" icon={Mail} error={errors.voterEmail}>
+            <input id="pv-email" type="email" autoComplete="email" value={voterEmail} onChange={(e) => setVoterEmail(e.target.value)} />
+          </Field>
+          <Field id="pv-vphone" label="Your phone number (optional)" icon={Phone} error={errors.voterPhone}>
+            <input id="pv-vphone" type="tel" autoComplete="tel" value={voterPhone} onChange={(e) => setVoterPhone(e.target.value)} />
+          </Field>
+          <Field id="pv-phone" label="MTN / Airtel number to pay from" icon={Phone} error={errors.phone}>
             <input id="pv-phone" type="tel" placeholder="07X XXX XXXX" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </Field>
           <Notice tone="error">{error}</Notice>
-          <button type="submit" className="btn btn--gold auth-form__submit" disabled={busy || !packages.length}>
-            {busy ? 'Starting payment…' : `Pay ${chosen ? formatRwf(chosen.priceRwf) : ''}`}
+          <button type="submit" className="btn btn--gold auth-form__submit" disabled={busy}>
+            {busy ? 'Starting payment…' : `Pay ${quote ? formatRwf(quote.priceRwf) : ''}`}
           </button>
           <p style={{ fontSize: '0.8rem', opacity: 0.75, marginBottom: 0 }}>
-            Without an account you won&rsquo;t be able to look this vote up later, so save your receipt after paying. Log in first if you want to keep track of it.
+            Your receipt is emailed to you once the payment is confirmed. {name} can see your name and contact details.
           </p>
         </form>
       )}
@@ -153,6 +198,7 @@ export default function PayVoteModal({ contestant, testMode, onClose, onPaid }) 
           <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Check size={18} /> Thank you! {purchase.votes} vote{purchase.votes === 1 ? '' : 's'} added for {name}.
           </p>
+          <p>Your receipt was sent to {voterEmail.trim()}.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link to={`/receipt/${purchase.id}`} className="btn btn--gold">
               <Receipt size={16} /> Get receipt

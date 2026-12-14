@@ -5,9 +5,14 @@ import HallOfFamePage from './pages/HallOfFamePage';
 import NominatePage from './pages/NominatePage';
 import VotePage from './pages/VotePage';
 import HowToVotePage from './pages/HowToVotePage';
+import FaqPage from './pages/FaqPage';
+import { TermsPage, PrivacyPage } from './pages/LegalPages';
+import VotingLevelsPage from './pages/VotingLevelsPage';
 import ContactPage from './pages/ContactPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ContestantsPage from './pages/ContestantsPage';
+import ContestantDetailPage from './pages/ContestantDetailPage';
+import FanEntryPage from './pages/FanEntryPage';
 import SponsorsPage from './pages/SponsorsPage';
 import EventsPage from './pages/EventsPage';
 import ApplicationPage from './pages/ApplicationPage';
@@ -44,6 +49,7 @@ import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
 import AdminNominationsPage from './pages/admin/AdminNominationsPage';
 import AdminHallOfFamePage from './pages/admin/AdminHallOfFamePage';
 import AdminFanChallengePage from './pages/admin/AdminFanChallengePage';
+import AdminResponsesPage from './pages/admin/AdminResponsesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminInboxPage from './pages/admin/AdminInboxPage';
 import AdminSecurityPage from './pages/admin/AdminSecurityPage';
@@ -84,6 +90,8 @@ const routes = [
 
       // Public Website
       { path: 'contestants', element: <ContestantsPage /> },
+      { path: 'contestants/:id', element: <ContestantDetailPage /> },
+      { path: 'fan-challenge/:id', element: <FanEntryPage /> },
       { path: 'categories', element: <CategoriesPage /> },
       { path: 'hall-of-fame', element: <HallOfFamePage /> },
       { path: 'sponsors', element: <SponsorsPage /> },
@@ -94,6 +102,9 @@ const routes = [
       { path: 'community-nominations', element: <CommunityNominationsPage /> },
       { path: 'vote', element: <VotePage /> },
       { path: 'how-to-vote', element: <HowToVotePage /> },
+      { path: 'faq', element: <FaqPage /> },
+      { path: 'terms', element: <TermsPage /> },
+      { path: 'privacy', element: <PrivacyPage /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'receipt/:id', element: <ReceiptPage /> },
@@ -122,6 +133,7 @@ const routes = [
       { path: 'event-tickets', element: <FanEventTicketsPage /> },
       { path: 'nominations', element: <FanNominationsPage /> },
       { path: 'password', element: <PasswordPage /> },
+      { path: 'levels', element: <VotingLevelsPage /> },
     ],
   },
 
@@ -149,6 +161,7 @@ const routes = [
       { path: 'inbox', element: <AdminInboxPage /> },
       { path: 'security', element: <AdminSecurityPage /> },
       { path: 'fan-challenge', element: <AdminFanChallengePage /> },
+      { path: 'responses', element: <AdminResponsesPage /> },
       { path: 'password', element: <PasswordPage /> },
     ],
   },
@@ -179,6 +192,7 @@ const routes = [
       { path: 'notifications', element: <ContestantNotificationsPage /> },
       { path: 'messages', element: <ContestantMessagesPage /> },
       { path: 'password', element: <PasswordPage /> },
+      { path: 'levels', element: <VotingLevelsPage /> },
     ],
   },
 ];
