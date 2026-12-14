@@ -31,6 +31,7 @@ export default function ContestantDetailPage() {
       video={c.videoUrl}
       voteTo={`/vote?contestant=${c.id}`}
       respondTarget={c}
+      supportersEndpoint={`/contestants/${c.id}/supporters`}
     />
   );
 }

@@ -27,6 +27,7 @@ export default function FanEntryPage() {
       tags={[e.challenge, e.subtitle]}
       respondTarget={{ id: e.id, name: e.name, category: { name: e.challenge } }}
       respondEndpoint={`/fan-challenge-entries/${e.id}/respond`}
+      supportersEndpoint={`/fan-challenge-entries/${e.id}/supporters`}
     />
   );
 }
