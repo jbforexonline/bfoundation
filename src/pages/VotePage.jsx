@@ -152,14 +152,18 @@ export default function VotePage() {
                   key={nominee.id}
                   style={shared?.id === nominee.id ? { borderColor: '#f0a93a', boxShadow: '0 0 0 2px rgba(240,169,58,0.35)' } : undefined}
                 >
-                  <div className="vote-page__avatar" style={nominee.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
-                    {nominee.profileImage ? (
-                      <img src={nominee.profileImage} alt={nominee.displayName ?? nominee.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      initials(nominee.displayName ?? nominee.name)
-                    )}
-                  </div>
-                  <p className="vote-page__name">{nominee.displayName ?? nominee.name}</p>
+                  <Link to={`/contestants/${nominee.id}`} aria-label={`View ${nominee.displayName ?? nominee.name}`} style={{ display: 'contents' }}>
+                    <div className="vote-page__avatar" style={nominee.profileImage ? { padding: 0, overflow: 'hidden' } : undefined}>
+                      {nominee.profileImage ? (
+                        <img src={nominee.profileImage} alt={nominee.displayName ?? nominee.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        initials(nominee.displayName ?? nominee.name)
+                      )}
+                    </div>
+                  </Link>
+                  <p className="vote-page__name">
+                    <Link to={`/contestants/${nominee.id}`} style={{ color: 'inherit' }}>{nominee.displayName ?? nominee.name}</Link>
+                  </p>
                   {/* Level badge instead of the vote count (exact counts are admin-only). */}
                   <p className="vote-page__votes">{nominee.level.label}</p>
                   <button
