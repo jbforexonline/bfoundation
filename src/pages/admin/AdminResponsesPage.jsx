@@ -5,7 +5,7 @@ import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDateTime } from '../../api/client';
 import '../../components/dashboard/DashboardPage.scss';
 
@@ -21,7 +21,7 @@ function Photo({ url, name, size = 40 }) {
 
 // Answers sent from the Accept / Reject buttons on the contestant cards of the website.
 export default function AdminResponsesPage() {
-  const { data, error, loading, reload } = useApi('/admin/contestant-responses', { limit: 100 });
+  const { data, error, loading, reload } = useApiAll('/admin/contestant-responses', { limit: 100 });
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -63,6 +63,7 @@ export default function AdminResponsesPage() {
       </div>
 
       <DataTable
+        filterKeys={['decision','status']}
         emptyLabel={loading ? 'Loading…' : 'No answers yet.'}
         columns={[
           { key: 'photo', label: 'Photo', render: (row) => <Photo url={row.raw.photoUrl} name={row.who} /> },

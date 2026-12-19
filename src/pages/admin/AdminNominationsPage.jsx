@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDate } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
@@ -32,7 +32,7 @@ export default function AdminNominationsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [filter, setFilter] = useState('');
-  const { data, error, loading, reload } = useApi('/admin/nominations', { limit: 100, status: filter || undefined, sort: 'support' });
+  const { data, error, loading, reload } = useApiAll('/admin/nominations', { limit: 100, status: filter || undefined, sort: 'support' });
   const [notice, setNotice] = useState(null);
   const [selected, setSelected] = useState(null);
   const [mode, setMode] = useState(null); // 'view' | 'approve' | 'reject'
@@ -132,6 +132,7 @@ export default function AdminNominationsPage() {
       </div>
 
       <DataTable
+        filterKeys={['category','status']}
         emptyLabel={loading ? 'Loading…' : 'No nominations here.'}
         columns={[
           { key: 'nominee', label: 'Nominee' },

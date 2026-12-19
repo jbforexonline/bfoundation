@@ -5,7 +5,7 @@ import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDateTime, timeAgo } from '../../api/client';
 import '../../components/dashboard/DashboardPage.scss';
 
@@ -19,7 +19,7 @@ const small = { padding: '6px 12px', fontSize: '0.78rem' };
 
 function FraudTab() {
   const [status, setStatus] = useState('open');
-  const { data, error, loading, reload } = useApi('/admin/security/fraud-flags', { status, limit: 100 });
+  const { data, error, loading, reload } = useApiAll('/admin/security/fraud-flags', { status, limit: 100 });
   const [notice, setNotice] = useState(null);
 
   const resolve = async (f) => {
@@ -56,6 +56,7 @@ function FraudTab() {
         ))}
       </div>
       <DataTable
+        filterKeys={['type','severity']}
         emptyLabel={loading ? 'Loading…' : 'No suspicious activity. 🎉'}
         columns={[
           { key: 'when', label: 'When', render: (row) => timeAgo(row.raw.createdAt) },
@@ -107,6 +108,7 @@ function AuditTab() {
         ))}
       </div>
       <DataTable
+        filterKeys={['action']}
         searchable={false}
         emptyLabel={loading ? 'Loading…' : 'Nothing recorded yet.'}
         columns={[
