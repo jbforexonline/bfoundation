@@ -105,7 +105,7 @@ function ContactTab({ isAdmin }) {
         ))}
       </div>
       <DataTable
-        filterKeys={['status']}
+        filterKeys={[]}
         emptyLabel={loading ? 'Loading…' : 'No messages. They arrive from the website’s Contact Us page.'}
         columns={[
           { key: 'from', label: 'From' },

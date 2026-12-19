@@ -147,7 +147,7 @@ export default function AdminPaymentsPage() {
       </div>
 
       <DataTable
-        filterKeys={['method','status']}
+        filterKeys={['method']}
         searchable={false}
         emptyLabel={list.loading ? 'Loading…' : 'No payments yet.'}
         columns={[

@@ -149,7 +149,7 @@ export default function AdminSponsorsPage() {
       </div>
 
       <DataTable
-        filterKeys={['tier','status']}
+        filterKeys={['tier']}
         emptyLabel={loading ? 'Loading…' : 'No sponsors here.'}
         columns={[
           {
