@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDate, initialsOf, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
@@ -23,7 +23,7 @@ export default function AdminSponsorsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [filter, setFilter] = useState('');
-  const { data, error, loading, reload } = useApi('/admin/sponsors', { limit: 100, status: filter || undefined });
+  const { data, error, loading, reload } = useApiAll('/admin/sponsors', { limit: 100, status: filter || undefined });
   const stats = useApi('/admin/sponsors/stats');
   const [notice, setNotice] = useState(null);
   const [editing, setEditing] = useState(null); // null | 'new' | sponsor
@@ -149,6 +149,7 @@ export default function AdminSponsorsPage() {
       </div>
 
       <DataTable
+        filterKeys={['tier','status']}
         emptyLabel={loading ? 'Loading…' : 'No sponsors here.'}
         columns={[
           {

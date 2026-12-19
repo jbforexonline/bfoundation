@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDate, formatDateTime, timeAgo, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
@@ -26,7 +26,7 @@ const textarea = {
 
 function ContactTab({ isAdmin }) {
   const [status, setStatus] = useState('');
-  const { data, error, loading, reload } = useApi('/admin/contact-messages', { limit: 100, status: status || undefined });
+  const { data, error, loading, reload } = useApiAll('/admin/contact-messages', { limit: 100, status: status || undefined });
   const [notice, setNotice] = useState(null);
   const [open, setOpen] = useState(null);
   const [reply, setReply] = useState('');
@@ -105,6 +105,7 @@ function ContactTab({ isAdmin }) {
         ))}
       </div>
       <DataTable
+        filterKeys={['status']}
         emptyLabel={loading ? 'Loading…' : 'No messages. They arrive from the website’s Contact Us page.'}
         columns={[
           { key: 'from', label: 'From' },
@@ -177,7 +178,7 @@ function ContactTab({ isAdmin }) {
 }
 
 function NewsletterTab({ isAdmin }) {
-  const { data, error, loading } = useApi('/admin/newsletter', { limit: 100 });
+  const { data, error, loading } = useApiAll('/admin/newsletter', { limit: 100 });
   const [form, setForm] = useState({ subject: '', message: '' });
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
@@ -230,6 +231,7 @@ function NewsletterTab({ isAdmin }) {
         </div>
       )}
       <DataTable
+        filterKeys={['status']}
         emptyLabel={loading ? 'Loading…' : 'No subscribers yet. People subscribe from the website footer.'}
         columns={[
           { key: 'email', label: 'Email' },

@@ -7,7 +7,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDate, timeAgo, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
@@ -29,7 +29,7 @@ export default function AdminUsersPage() {
     const t = setTimeout(() => setSearch(query.trim()), 300);
     return () => clearTimeout(t);
   }, [query]);
-  const { data, error, loading, reload } = useApi('/admin/users', { limit: 100, role: role || undefined, search: search || undefined });
+  const { data, error, loading, reload } = useApiAll('/admin/users', { limit: 100, role: role || undefined, search: search || undefined });
   const stats = useApi('/admin/users/stats');
   const [notice, setNotice] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -120,6 +120,7 @@ export default function AdminUsersPage() {
       </div>
 
       <DataTable
+        filterKeys={['role','status']}
         searchable={false}
         emptyLabel={loading ? 'Loading…' : 'No accounts match.'}
         columns={[

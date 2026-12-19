@@ -140,6 +140,7 @@ export default function AdminHallOfFamePage() {
       </div>
 
       <DataTable
+        filterKeys={['year','category']}
         emptyLabel={loading ? 'Loading…' : 'No winners yet.'}
         columns={[
           { key: 'year', label: 'Year' },

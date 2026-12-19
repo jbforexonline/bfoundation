@@ -5,7 +5,7 @@ import DataTable from '../../components/ui/DataTable';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDateTime } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
@@ -37,7 +37,7 @@ export default function AdminVotesPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [onlyManual, setOnlyManual] = useState(false);
-  const votes = useApi('/admin/votes', { limit: 100, source: onlyManual ? 'ADJUSTMENT' : undefined });
+  const votes = useApiAll('/admin/votes', { limit: 100, source: onlyManual ? 'ADJUSTMENT' : undefined });
   const stats = useApi('/admin/votes/stats');
   const [contestants, setContestants] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
@@ -143,6 +143,7 @@ export default function AdminVotesPage() {
       </div>
 
       <DataTable
+        filterKeys={['category','channel']}
         emptyLabel={votes.loading ? 'Loading…' : 'No votes yet.'}
         columns={[
           { key: 'date', label: 'Date & Time' },

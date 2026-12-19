@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDateTime, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/dashboard/DashboardPage.scss';
@@ -18,7 +18,7 @@ const TIMING_TONE = { UPCOMING: 'gold', ONGOING: 'success', COMPLETED: 'neutral'
 export default function AdminEventsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const { data, error, loading, reload } = useApi('/admin/events', { limit: 100 });
+  const { data, error, loading, reload } = useApiAll('/admin/events', { limit: 100 });
   const [isModalOpen, setModalOpen] = useState(false);
   const [isCheckInOpen, setCheckInOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -121,6 +121,7 @@ export default function AdminEventsPage() {
       </div>
 
       <DataTable
+        filterKeys={['status','location']}
         emptyLabel={loading ? 'Loading…' : 'No events yet.'}
         columns={[
           { key: 'name', label: 'Event' },

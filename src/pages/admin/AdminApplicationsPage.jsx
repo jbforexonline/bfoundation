@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { api, formatDate, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import '../../components/auth/AuthForm.scss';
@@ -18,7 +18,7 @@ const TONE = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger' };
 export default function AdminApplicationsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const { data, error, loading, reload } = useApi('/admin/applications', { limit: 100 });
+  const { data, error, loading, reload } = useApiAll('/admin/applications', { limit: 100 });
   const [notice, setNotice] = useState(null);
   const [selected, setSelected] = useState(null); // application being viewed / reviewed
   const [mode, setMode] = useState(null); // 'view' | 'approve' | 'reject'
@@ -98,6 +98,7 @@ export default function AdminApplicationsPage() {
       </div>
 
       <DataTable
+        filterKeys={['category','status']}
         emptyLabel={loading ? 'Loading…' : 'No applications yet. They appear here when someone applies on the website.'}
         columns={[
           { key: 'applicant', label: 'Applicant' },

@@ -10,7 +10,7 @@ import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
 import ResetUserPasswordModal from '../../components/ResetUserPasswordModal';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { uploadAdminPhoto } from '../../api/uploads';
 import { api, initialsOf, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
@@ -54,7 +54,7 @@ const small = { padding: '6px 10px', fontSize: '0.78rem' };
 export default function AdminContestantsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const list = useApi('/admin/contestants', { limit: 100, sort: 'votes' });
+  const list = useApiAll('/admin/contestants', { limit: 100, sort: 'votes' });
   const stats = useApi('/admin/contestants/stats');
   const categories = useApi('/categories');
   const [notice, setNotice] = useState(null);
@@ -323,6 +323,7 @@ export default function AdminContestantsPage() {
       </div>
 
       <DataTable
+        filterKeys={['category','level','status']}
         emptyLabel={list.loading ? 'Loading…' : 'No contestants yet. Approve an application or add one.'}
         columns={[
           {

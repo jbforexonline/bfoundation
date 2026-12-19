@@ -136,6 +136,7 @@ export default function AdminCategoriesPage() {
       </div>
 
       <DataTable
+        filterKeys={['status']}
         emptyLabel={loading ? 'Loading…' : 'No categories.'}
         columns={[
           { key: 'name', label: 'Category' },

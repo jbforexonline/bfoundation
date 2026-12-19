@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import Notice from '../../components/ui/Notice';
-import useApi from '../../hooks/useApi';
+import useApi, { useApiAll } from '../../hooks/useApi';
 import { checkPayment, simulatePayment, usePaymentConfig } from '../../api/payments';
 import { api, formatDateTime, formatNumber, titleCase } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
@@ -34,7 +34,7 @@ export default function AdminPaymentsPage() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const list = useApi('/admin/payments', { limit: 100, status: status || undefined, purpose: purpose || undefined, search: search || undefined });
+  const list = useApiAll('/admin/payments', { limit: 100, status: status || undefined, purpose: purpose || undefined, search: search || undefined });
   const stats = useApi('/admin/payments/stats');
   const [notice, setNotice] = useState(null);
   const [isModalOpen, setModalOpen] = useState(false);
@@ -147,6 +147,7 @@ export default function AdminPaymentsPage() {
       </div>
 
       <DataTable
+        filterKeys={['method','status']}
         searchable={false}
         emptyLabel={list.loading ? 'Loading…' : 'No payments yet.'}
         columns={[
