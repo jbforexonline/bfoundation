@@ -91,6 +91,30 @@
 
   }
 
+  // "VS" badge centred between the two people (all screen sizes)
+  &__vs {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid $color-gold;
+    background: #0a0a0a;
+    color: $color-gold;
+    font-family: $font-heading;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    box-shadow: 0 0 0 4px rgba(10, 10, 10, 0.8);
+  }
+
   &__arrow {
     position: absolute;
     top: 50%;
@@ -336,6 +360,12 @@
 
       &--prev { left: -6px; }
       &--next { right: -6px; }
+    }
+
+    &__vs {
+      width: 34px;
+      height: 34px;
+      font-size: 0.75rem;
     }
 
     &__crest {

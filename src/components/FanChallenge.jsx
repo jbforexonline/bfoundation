@@ -52,7 +52,7 @@ function Competitor({ contestant: c, state, won, onVote }) {
 }
 
 // The competitors slide sideways by themselves (and with the arrows), one card at a time, then loop.
-function Track({ children, paused }) {
+function Track({ children, paused, versus }) {
   const ref = useRef(null);
   const [scrollable, setScrollable] = useState(false);
 
@@ -94,6 +94,7 @@ function Track({ children, paused }) {
       <ul className="fan-challenge__matchup" ref={ref}>
         {children}
       </ul>
+      {versus && <span className="fan-challenge__vs" aria-hidden="true">VS</span>}
       {scrollable && (
         <button type="button" className="fan-challenge__arrow fan-challenge__arrow--next" aria-label="Next competitor" onClick={() => slide(1)}>
           <ChevronRight size={20} />
@@ -176,7 +177,7 @@ export default function FanChallenge() {
           )}
         </header>
 
-        <Track key={c.id} paused={paused}>
+        <Track key={c.id} paused={paused} versus={c.contestants.length === 2}>
           {c.contestants.map((contestant) => (
             <Competitor
               key={contestant.id}
