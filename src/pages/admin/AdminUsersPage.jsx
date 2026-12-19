@@ -120,7 +120,7 @@ export default function AdminUsersPage() {
       </div>
 
       <DataTable
-        filterKeys={['role','status']}
+        filterKeys={['status']}
         searchable={false}
         emptyLabel={loading ? 'Loading…' : 'No accounts match.'}
         columns={[

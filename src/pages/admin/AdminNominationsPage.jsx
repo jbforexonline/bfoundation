@@ -132,7 +132,7 @@ export default function AdminNominationsPage() {
       </div>
 
       <DataTable
-        filterKeys={['category','status']}
+        filterKeys={['category']}
         emptyLabel={loading ? 'Loading…' : 'No nominations here.'}
         columns={[
           { key: 'nominee', label: 'Nominee' },
