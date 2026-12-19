@@ -5,6 +5,8 @@ services:
       args:
         # Backend API address baked into the build.
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api/v1}
+        # Public Google OAuth client id for the "Continue with Google" button.
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     ports:
       - "80:80"
     restart: unless-stopped
