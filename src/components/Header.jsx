@@ -7,7 +7,7 @@ import './Header.scss';
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Contestants', to: '/contestants' },
-  { label: 'Ultimate Fan Challenge', to: '/#fan-challenge', badge: 'NEW' },
+  { label: 'Ultimate Fan Challenge', to: '/fan-challenge', badge: 'NEW' },
   { label: 'Nominate', to: '/nominate' },
   { label: 'Vote', to: '/vote' },
   { label: 'Contact Us', to: '/contact' },

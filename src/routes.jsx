@@ -13,6 +13,7 @@ import CategoriesPage from './pages/CategoriesPage';
 import ContestantsPage from './pages/ContestantsPage';
 import ContestantDetailPage from './pages/ContestantDetailPage';
 import FanEntryPage from './pages/FanEntryPage';
+import FanChallengePage from './pages/FanChallengePage';
 import SponsorsPage from './pages/SponsorsPage';
 import EventsPage from './pages/EventsPage';
 import ApplicationPage from './pages/ApplicationPage';
@@ -91,6 +92,7 @@ const routes = [
       // Public Website
       { path: 'contestants', element: <ContestantsPage /> },
       { path: 'contestants/:id', element: <ContestantDetailPage /> },
+      { path: 'fan-challenge', element: <FanChallengePage /> },
       { path: 'fan-challenge/:id', element: <FanEntryPage /> },
       { path: 'categories', element: <CategoriesPage /> },
       { path: 'hall-of-fame', element: <HallOfFamePage /> },

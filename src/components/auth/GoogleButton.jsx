@@ -25,7 +25,7 @@ function loadGoogle() {
 
 // "Continue with Google" for the log in / sign up forms.
 // role + country are sent with the Google token (country is used when the Google account is new).
-export default function GoogleButton({ role = 'fan', country, remember = false, onSuccess, onError }) {
+export default function GoogleButton({ role, country, remember = false, onSuccess, onError }) {
   const { loginWithGoogle } = useAuth();
   const holder = useRef(null);
   // Google keeps calling the callback it was initialised with, so read the latest props from a ref.

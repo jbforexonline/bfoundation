@@ -32,7 +32,6 @@ export default function ContestantDetailPage() {
       bio={c.bio}
       socials={c.socials}
       video={c.videoUrl}
-      voteTo={`/vote?contestant=${c.id}`}
       respondTarget={c}
       standing={standing}
       voteTarget={{ id: c.id, name: c.displayName ?? c.name, isEntry: false }}
