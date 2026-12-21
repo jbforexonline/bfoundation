@@ -67,6 +67,9 @@ export default function RespondButtons({ contestant, endpoint }) {
 
   return (
     <>
+      <p className="auth-form__error" role="alert" style={{ marginBottom: 10, fontWeight: 600 }}>
+        Warning: if you are not {name}, your email and account will be banned from BFOUNDATION.
+      </p>
       <div className="respond-buttons" role="group" aria-label={`Answer for ${name}`}>
         <button type="button" className="respond-buttons__accept" onClick={() => open('ACCEPT')}>
           <Check size={13} /> Accept
@@ -87,6 +90,9 @@ export default function RespondButtons({ contestant, endpoint }) {
             <p style={{ fontSize: '0.88rem', color: '#a8a49b' }}>
               For <strong style={{ color: '#fff' }}>{name}</strong> ({contestant.category?.name}). Fill in your details to {accepting ? 'accept' : 'reject'} the request to compete.
             </p>
+            <Notice tone="error">
+              Warning: if you are not {name}, your email and account will be banned from BFOUNDATION.
+            </Notice>
             <Notice tone="error">{apiError}</Notice>
 
             <div className="auth-form__field">
